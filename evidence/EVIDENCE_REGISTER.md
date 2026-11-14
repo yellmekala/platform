@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.2 (2026-11-14) |
+| Version | 1.3 (2026-11-14) |
 | Purpose | Every **[Built]** claim used in a README, deck or interview needs a row here. A claim with no row is not used. |
 | Rule | Status is **CI green** (a CI run link exists), **local pass** (run on a machine, no CI link) or **doc only** (stated in a document, not verified). Never carry a test count across documents without its row. |
 | Facts files (Q0.1) | Committed 2026-11-14. reconcile-ai `82eecd3` (facts taken from `9ee707d`); EKA `a9fe2cf` (from `1e81215`); ai-gateway `2670535` (facts committed in the same commit they describe; earlier draft row cited `8bf83df`). Rows below stay **doc only** until a run is recorded. |
@@ -14,7 +14,7 @@
 
 | ID | Claim | Repo | Commit SHA | Test or command | Date | Artifact link | Status |
 |---|---|---|---|---|---|---|---|
-| E-01 | reconcile-ai Java baseline builds and passes its suite (counts 96 / 140 / 15 from CI #29) | reconcile-ai | `9ee707d` (facts in `82eecd3`) | `mvn verify` | | | doc only |
+| E-01 | reconcile-ai Java baseline builds and passes its suite: 96 unit / 143 integration / 15 UI | reconcile-ai | `0393997` | CI workflow `ci` (`mvn clean verify`, `ng test`) | 2026-11-14 | `https://github.com/<owner>/reconcile-ai/actions/runs/43564404616` (run #33) | **CI green** |
 | E-02 | reconcile-ai validates OIDC issuer and audience in OIDC mode | reconcile-ai | | `SharedIssuerIT` (planned) | | | doc only |
 | E-03 | Only `ResolutionCommitService` resolves a break | reconcile-ai | | ArchUnit rule | | | doc only |
 | E-04 | `reviewerChallenged` routes a proposal to `MANUAL_REVIEW` | reconcile-ai | | gate unit test | | | doc only |

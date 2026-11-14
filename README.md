@@ -32,10 +32,10 @@ RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 
 | Q0 item | State |
 |---|---|
-| Q0.0 repo skeleton, Q0.1 facts files committed in all three repos | done |
-| Q0.4 EKA doc corrections | edited, awaiting commit in the EKA repo |
+| Q0.0 repo skeleton, Q0.1 facts files committed in all three repos | done (reconcile-ai facts refreshed for `0393997` in Q0.3) |
+| Q0.4 EKA doc corrections | done (EKA `3ae3100`, pushed) |
 | Q0.2 ai-gateway doc corrections, Q0.7 gateway capability inventory | in progress in the ai-gateway repo |
-| Q0.3 reconcile-ai doc corrections | not started (waits for a branch off `main`) |
+| Q0.3 reconcile-ai doc corrections | edited on branch `feature/platform-q0`, awaiting commit; private BRD/TDD annotated (not in git) |
 | S-1, S-2, S-3 spikes | **pass**, see `evidence/spikes/` |
 
 Spikes run locally with `scripts/spikes/up.sh`, then `s1.sh`, `s2.sh`, `s3.sh`, then `down.sh`. They need the three `*_DIR` paths and the `KC_*` dev secrets in `.env`. The integration flags (`KNOWLEDGE_ENABLED`, `GATEWAY_ENABLED`) default to `false`, and `KNOWLEDGE_FAIL_CLOSED` defaults to `false`.
