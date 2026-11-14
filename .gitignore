@@ -1,0 +1,5 @@
+.env
+*.local.*
+evidence/spikes/**/raw/
+*.jwt
+*.token

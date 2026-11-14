@@ -1,0 +1,24 @@
+# Platform Compose entry point. Run from the platform repo root:
+#   docker compose --env-file .env -f compose/compose.yaml config
+#
+# Each service repo keeps its own Compose file. This file only includes them by path,
+# using RECONCILE_AI_DIR, EKA_DIR and GATEWAY_DIR, because the repos live in different folders.
+# Relative paths inside an included file resolve against that file's own folder (Compose >= 2.20).
+#
+# Q0 status: the includes are commented out. The three files each define their own Postgres,
+# Keycloak and ports, so including them together will conflict. Resolving that (one platform
+# realm, port map, shared network) is Q1.1 / Q1.6 work, not Q0.
+#
+# Known source files (checked 2026-11-14):
+#   ${RECONCILE_AI_DIR}/docker/docker-compose.yml
+#   ${EKA_DIR}/docker-compose.yml
+#   ${GATEWAY_DIR}/deploy/compose.yaml
+
+name: reconcile-platform
+
+# include:
+#   - path: ${RECONCILE_AI_DIR:?set RECONCILE_AI_DIR in .env}/docker/docker-compose.yml
+#   - path: ${EKA_DIR:?set EKA_DIR in .env}/docker-compose.yml
+#   - path: ${GATEWAY_DIR:?set GATEWAY_DIR in .env}/deploy/compose.yaml
+
+services: {}
