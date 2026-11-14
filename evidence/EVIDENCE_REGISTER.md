@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.1 (2026-11-14) |
+| Version | 1.2 (2026-11-14) |
 | Purpose | Every **[Built]** claim used in a README, deck or interview needs a row here. A claim with no row is not used. |
 | Rule | Status is **CI green** (a CI run link exists), **local pass** (run on a machine, no CI link) or **doc only** (stated in a document, not verified). Never carry a test count across documents without its row. |
 | Facts files (Q0.1) | Committed 2026-11-14. reconcile-ai `82eecd3` (facts taken from `9ee707d`); EKA `a9fe2cf` (from `1e81215`); ai-gateway `2670535` (facts committed in the same commit they describe; earlier draft row cited `8bf83df`). Rows below stay **doc only** until a run is recorded. |
@@ -29,8 +29,8 @@
 
 | ID | Spike | Result | Evidence (decoded claims, secrets removed) | Date |
 |---|---|---|---|---|
-| S-1 | One realm, per-tenant client, scoped audiences; each service accepts only its audience | not run | | |
-| S-2 | Service identity reaches EKA edge and keeps owner isolation | not run | | |
-| S-3 | Gateway receives the service token and records usage against its tenant | not run | | |
+| S-1 | One realm, per-tenant client, scoped audiences; each service accepts only its audience | **pass** | `spikes/S-1.md`: 4 token shapes × 2 tenants, 5×2 acceptance matrix all as expected; realm `keycloak/realm-platform.json`; EKA `a9fe2cf`, gateway `2670535` | 2026-11-14 |
+| S-2 | Service identity reaches EKA edge and keeps owner isolation | **pass** | `spikes/S-2.md`: two owners `uf8857c5…` / `u3baee9d…`; B gets 0 hits, 404 on get/delete, empty list; no EKA code change | 2026-11-14 |
+| S-3 | Gateway receives the service token and records usage against its tenant | **pass** | `spikes/S-3.md`: 200 + replay, ledger rows `tenant-a OK` / `IDEMPOTENT_REPLAY`, cross-tenant lookup 404, eka-api token 401, tenant header 400 | 2026-11-14 |
 
-Go for Q1 only when S-1, S-2 and S-3 are recorded as pass.
+All three spikes recorded as pass on 2026-11-14 (local run, no CI). Q1 may start once the Q0 doc corrections (Q0.2–Q0.4) and the gateway capability inventory (Q0.7) are committed.

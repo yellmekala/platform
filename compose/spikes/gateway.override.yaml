@@ -1,0 +1,10 @@
+# Q0 spike S-1/S-3: layered on ${GATEWAY_DIR}/deploy/compose.yaml by scripts/spikes/up.sh.
+# Switches the gateway from its local public key to the platform realm's key set. Nothing in ai-gateway is edited.
+services:
+  gateway:
+    environment:
+      GATEWAY_JWT_ISSUER: http://localhost:8190/realms/platform
+      GATEWAY_JWT_JWK_SET_URI: http://host.docker.internal:8190/realms/platform/protocol/openid-connect/certs
+      GATEWAY_JWT_PUBLIC_KEY_LOCATION: ""
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

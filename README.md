@@ -28,6 +28,14 @@ docker compose --env-file .env -f compose/compose.yaml config
 
 RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 
-## Status
+## Status (2026-11-14)
 
-Q0 is in progress. The integration flags (`KNOWLEDGE_ENABLED`, `GATEWAY_ENABLED`) default to `false`, and `KNOWLEDGE_FAIL_CLOSED` defaults to `false`.
+| Q0 item | State |
+|---|---|
+| Q0.0 repo skeleton, Q0.1 facts files committed in all three repos | done |
+| Q0.4 EKA doc corrections | edited, awaiting commit in the EKA repo |
+| Q0.2 ai-gateway doc corrections, Q0.7 gateway capability inventory | in progress in the ai-gateway repo |
+| Q0.3 reconcile-ai doc corrections | not started (waits for a branch off `main`) |
+| S-1, S-2, S-3 spikes | **pass**, see `evidence/spikes/` |
+
+Spikes run locally with `scripts/spikes/up.sh`, then `s1.sh`, `s2.sh`, `s3.sh`, then `down.sh`. They need the three `*_DIR` paths and the `KC_*` dev secrets in `.env`. The integration flags (`KNOWLEDGE_ENABLED`, `GATEWAY_ENABLED`) default to `false`, and `KNOWLEDGE_FAIL_CLOSED` defaults to `false`.

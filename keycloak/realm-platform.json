@@ -1,0 +1,137 @@
+{
+  "realm": "platform",
+  "enabled": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 300,
+  "roles": {
+    "realm": [
+      { "name": "GATEWAY_CONSUMER", "description": "May call ai-gateway chat" },
+      { "name": "RERO_CALLER", "description": "Conditional: may start a RERO run" }
+    ]
+  },
+  "clientScopes": [
+    {
+      "name": "svc-basic",
+      "description": "Subject claim only. Replaces Keycloak's built-in scopes so no extra audience (e.g. account) is added.",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "aud-eka-api",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "audience eka-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "eka-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "name": "aud-ai-gateway",
+      "description": "Gateway audience plus the roles claim the gateway reads. EKA tokens therefore carry no roles.",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "audience ai-gateway",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "ai-gateway", "access.token.claim": "true", "id.token.claim": "false" }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": { "claim.name": "roles", "multivalued": "true", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "name": "aud-rero-api",
+      "description": "Conditional Q3 only.",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "audience rero-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "rero-api", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": ["svc-basic"],
+  "defaultOptionalClientScopes": [],
+  "clients": [
+    {
+      "clientId": "svc-reconcile-tenant-a",
+      "description": "reconcile-ai acting for tenant-a (synthetic)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${KC_SVC_TENANT_A_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": ["svc-basic"],
+      "optionalClientScopes": ["aud-eka-api", "aud-ai-gateway", "aud-rero-api"],
+      "protocolMappers": [
+        {
+          "name": "tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": { "claim.name": "tenant_id", "claim.value": "tenant-a", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "clientId": "svc-reconcile-tenant-b",
+      "description": "reconcile-ai acting for tenant-b (synthetic)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "${KC_SVC_TENANT_B_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": ["svc-basic"],
+      "optionalClientScopes": ["aud-eka-api", "aud-ai-gateway", "aud-rero-api"],
+      "protocolMappers": [
+        {
+          "name": "tenant_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": { "claim.name": "tenant_id", "claim.value": "tenant-b", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-svc-reconcile-tenant-a",
+      "enabled": true,
+      "serviceAccountClientId": "svc-reconcile-tenant-a",
+      "realmRoles": ["GATEWAY_CONSUMER", "RERO_CALLER"]
+    },
+    {
+      "username": "service-account-svc-reconcile-tenant-b",
+      "enabled": true,
+      "serviceAccountClientId": "svc-reconcile-tenant-b",
+      "realmRoles": ["GATEWAY_CONSUMER", "RERO_CALLER"]
+    }
+  ]
+}

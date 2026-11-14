@@ -1,0 +1,21 @@
+# Q0 spikes: platform Keycloak only. Started by scripts/spikes/up.sh.
+# KC_HOSTNAME pins the issuer to http://localhost:8190/realms/platform whichever host name the caller uses,
+# so tokens fetched from the host verify in containers that read the key set via host.docker.internal.
+name: platform-idp
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HTTP_PORT: "8190"
+      KC_HOSTNAME: http://localhost:8190
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?set in platform .env}
+      KC_SVC_TENANT_A_SECRET: ${KC_SVC_TENANT_A_SECRET:?set in platform .env}
+      KC_SVC_TENANT_B_SECRET: ${KC_SVC_TENANT_B_SECRET:?set in platform .env}
+    volumes:
+      - ../../keycloak/realm-platform.json:/opt/keycloak/data/import/realm-platform.json:ro
+    ports:
+      - "127.0.0.1:8190:8190"
