@@ -125,7 +125,7 @@ The key is persisted with the job audit record. On success or a gateway error th
 
 ### 5.3 Actual gateway behavior
 
-Codes and names come from `ai-gateway/PLATFORM_FACTS.md` (read from code, 2026-11-14). They are **to be confirmed in Q2.2** against gateway tests before reconcile-ai relies on them. "Retry" always means at most 1 caller retry with the same key, within the job deadline (§3).
+Codes and names come from `ai-gateway/PLATFORM_FACTS.md` (read from code, 2026-11-14). Q0.7 (2026-11-14, gateway `8f5b627`, stub provider, local run) confirmed that every code in this table is built and has a passing test (`evidence/inventory/GATEWAY_CAPABILITY_INVENTORY.md`), with three exceptions that are test gaps, not missing features: the key character set, the `IDEMPOTENCY_IN_PROGRESS` code string, and `sub` stored in the ledger. Those get tests in the gateway repo; Q2.2 still re-confirms the table against the consumer tests. "Retry" always means at most 1 caller retry with the same key, within the job deadline (§3).
 
 | Gateway result | Ledger row | reconcile-ai action |
 |---|---|---|

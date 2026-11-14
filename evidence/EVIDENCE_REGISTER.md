@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.3 (2026-11-14) |
+| Version | 1.4 (2026-11-14) |
 | Purpose | Every **[Built]** claim used in a README, deck or interview needs a row here. A claim with no row is not used. |
 | Rule | Status is **CI green** (a CI run link exists), **local pass** (run on a machine, no CI link) or **doc only** (stated in a document, not verified). Never carry a test count across documents without its row. |
 | Facts files (Q0.1) | Committed 2026-11-14. reconcile-ai `82eecd3` (facts taken from `9ee707d`); EKA `a9fe2cf` (from `1e81215`); ai-gateway `2670535` (facts committed in the same commit they describe; earlier draft row cited `8bf83df`). Rows below stay **doc only** until a run is recorded. |
@@ -20,9 +20,11 @@
 | E-04 | `reviewerChallenged` routes a proposal to `MANUAL_REVIEW` | reconcile-ai | | gate unit test | | | doc only |
 | E-05 | EKA edge: tenant isolation per owner via `iss + sub` | EKA | `1e81215` (facts in `a9fe2cf`) | edge tests (47) | | | doc only |
 | E-06 | EKA agent and UI test counts (80, 39) | EKA | | `pytest`, UI tests | | | doc only |
-| E-07 | ai-gateway: `200`/`409` idempotency, no `202` | ai-gateway | `2670535` (facts in `2670535`) | idempotency IT | | | doc only |
-| E-08 | ai-gateway: post-send timeout → `UNKNOWN_OUTCOME`, never retried | ai-gateway | | executor IT | | | doc only |
-| E-09 | ai-gateway: one ledger row per terminal path reaching invocation processing | ai-gateway | | `LedgerCompletenessTest` | | | doc only |
+| E-07 | ai-gateway: `200`/`409` idempotency, no `202` | ai-gateway | `8f5b627` | `ChatEndpointIT` 9, `IdempotencyRaceIT` 3 (inventory rows 1–6) | 2026-11-14 | `inventory/GATEWAY_CAPABILITY_INVENTORY.md` | **local pass** (CI not yet green on this commit; `IDEMPOTENCY_IN_PROGRESS` code string untested) |
+| E-08 | ai-gateway: post-send timeout → `UNKNOWN_OUTCOME`, never retried | ai-gateway | `8f5b627` | `UnknownOutcomeIT` 2 (row 7) | 2026-11-14 | `inventory/GATEWAY_CAPABILITY_INVENTORY.md` | **local pass** |
+| E-09 | ai-gateway: one ledger row per terminal path reaching invocation processing | ai-gateway | | `LedgerCompletenessTest` | | | doc only (rows 9–11 pass individually; no completeness test cited) |
+| E-11 | ai-gateway: budget 429, governance 503, risk and sensitivity 422 built | ai-gateway | `8f5b627` | `ReservationSequenceIT`, `ProjectionFailureIT`, `SecurityAuditIT`, `RestrictedNeverReachesPublicModelIT` | 2026-11-14 | `inventory/GATEWAY_CAPABILITY_INVENTORY.md` | **local pass** (stub provider; Q2 keeps Q2.1–Q2.7) |
+| E-12 | ai-gateway full build | ai-gateway | `8f5b627` | `./mvnw -B verify`: 795 run, 4 skipped, 0 failed | 2026-11-14 | | **local pass**. Last green CI is `8bf83df` (run 43429979147); run 43444853256 on `2670535` failed in `OutboxTransactionalIT`; `4d7966d` changes that test, CI on it not yet seen |
 | E-10 | 28-case evaluation exists; agent mode cost about 8x single-call | reconcile-ai | | eval report | | | doc only |
 
 ## Spike results (Q0)

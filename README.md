@@ -34,7 +34,7 @@ RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 |---|---|
 | Q0.0 repo skeleton, Q0.1 facts files committed in all three repos | done (reconcile-ai facts refreshed for `0393997` in Q0.3) |
 | Q0.4 EKA doc corrections | done (EKA `3ae3100`, pushed) |
-| Q0.2 ai-gateway doc corrections, Q0.7 gateway capability inventory | in progress in the ai-gateway repo |
+| Q0.2 ai-gateway doc corrections, Q0.7 gateway capability inventory | committed in ai-gateway (`8f5b627`, `4d7966d`); inventory copied to `evidence/inventory/`; **gateway CI green on its latest commit is still open** |
 | Q0.3 reconcile-ai doc corrections | edited on branch `feature/platform-q0`, awaiting commit; private BRD/TDD annotated (not in git) |
 | S-1, S-2, S-3 spikes | **pass**, see `evidence/spikes/` |
 
