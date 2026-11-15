@@ -28,16 +28,17 @@ docker compose --env-file .env -f compose/compose.yaml config
 
 RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 
-## Status (2026-11-14)
+## Status (2026-11-15)
 
 | Q0 item | State |
 |---|---|
 | Q0.0 repo skeleton, Q0.1 facts files committed in all three repos | done (reconcile-ai facts refreshed for `0393997` in Q0.3) |
 | Q0.4 EKA doc corrections | done (EKA `3ae3100`, pushed) |
 | Q0.2 ai-gateway doc corrections, Q0.7 gateway capability inventory | committed in ai-gateway (`8f5b627`, `4d7966d`); inventory copied to `evidence/inventory/`; gateway CI green on `4d7966d` |
-| Q0.3 reconcile-ai doc corrections | edited on branch `feature/platform-q0`, awaiting commit; private BRD/TDD annotated (not in git) |
+| Q0.3 reconcile-ai doc corrections | done (reconcile-ai PR #9, `a721fb3`, CI green); private BRD/TDD annotated (not in git) |
 | S-1, S-2, S-3 spikes | **pass**, see `evidence/spikes/` |
 | §5.3 gateway confirmation, `GatewayLedgerIT` | merged into `docs/TDD.md` §5.3 (gateway `cdddbac`, CI green) |
-| **Q0 gate** | closes after the one platform commit below and the S-3 readiness increment in the gateway (`89db71d` plus schemas, in progress) |
+| S-3 readiness, consumer contract and v1 schemas | gateway `89db71d`, `4c6b5c8` (`ci` #23, `image` #11 green); schemas copied to `contracts/gateway/` |
+| **Q0 gate** | **closed 2026-11-15**: all three repos committed and clean (`scripts/check-repos.sh` OK), CI green. Next: Q1 |
 
 Spikes run locally with `scripts/spikes/up.sh`, then `s1.sh`, `s2.sh`, `s3.sh`, then `down.sh`. They need the three `*_DIR` paths and the `KC_*` dev secrets in `.env`. The integration flags (`KNOWLEDGE_ENABLED`, `GATEWAY_ENABLED`) default to `false`, and `KNOWLEDGE_FAIL_CLOSED` defaults to `false`.

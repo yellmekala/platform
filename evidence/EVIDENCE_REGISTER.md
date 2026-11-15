@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.6 (2026-11-15) |
+| Version | 1.7 (2026-11-15) |
 | Purpose | Every **[Built]** claim used in a README, deck or interview needs a row here. A claim with no row is not used. |
 | Rule | Status is **CI green** (a CI run link exists), **local pass** (run on a machine, no CI link) or **doc only** (stated in a document, not verified). Never carry a test count across documents without its row. |
 | Facts files (Q0.1) | Committed 2026-11-14. reconcile-ai `82eecd3` (facts taken from `9ee707d`); EKA `a9fe2cf` (from `1e81215`); ai-gateway `2670535` (facts committed in the same commit they describe; earlier draft row cited `8bf83df`). Rows below stay **doc only** until a run is recorded. |
@@ -36,3 +36,5 @@
 | S-3 | Gateway receives the service token and records usage against its tenant | **pass** | `spikes/S-3.md`: 200 + replay, ledger rows `tenant-a OK` / `IDEMPOTENT_REPLAY`, cross-tenant lookup 404, eka-api token 401, tenant header 400 | 2026-11-14 |
 
 All three spikes recorded as pass on 2026-11-14 (local run, no CI). Q1 may start once the Q0 doc corrections (Q0.2–Q0.4) and the gateway capability inventory (Q0.7) are committed.
+
+Gateway consumer contract: `ConsumerContractIT` (6 tests) validates real responses against the v1 schemas; gateway `4c6b5c8`, `ci` #23 and `image` #11 green. Copy in `contracts/gateway/`. Q0 gate closed 2026-11-15.
