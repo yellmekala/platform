@@ -1,0 +1,75 @@
+# Platform repo checks. There is nothing to compile here: this repo holds docs, contracts, a Keycloak realm,
+# Compose files and the spike scripts. The checks below catch the mistakes that matter for those files.
+# The spikes and scripts/check-repos.sh need the three sibling repos and Docker with Keycloak, so they stay local.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: json, schemas, shell, compose, links, secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No secrets or tokens tracked
+        run: |
+          set -e
+          bad=$(git ls-files | grep -E '(^|/)\.env$|\.jwt$|\.token$|\.spike-tmp/' || true)
+          if [ -n "$bad" ]; then echo "tracked secret-like files:"; echo "$bad"; exit 1; fi
+          echo "clean"
+
+      - name: JSON files parse
+        run: |
+          set -e
+          for f in keycloak/realm-platform.json contracts/*/*.json; do
+            python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" && echo "ok $f"
+          done
+
+      - name: Contract schemas are valid JSON Schema
+        run: |
+          pip install --quiet check-jsonschema
+          check-jsonschema --check-metaschema contracts/*/*.json
+
+      - name: Shell scripts pass shellcheck
+        run: shellcheck -S warning scripts/check-repos.sh scripts/spikes/*.sh
+
+      - name: Compose files render
+        env:
+          RECONCILE_AI_DIR: /tmp/reconcile-ai
+          EKA_DIR: /tmp/eka
+          GATEWAY_DIR: /tmp/ai-gateway
+          KC_ADMIN_PASSWORD: ci-placeholder
+          KC_SVC_TENANT_A_SECRET: ci-placeholder
+          KC_SVC_TENANT_B_SECRET: ci-placeholder
+        run: |
+          set -e
+          docker compose -f compose/compose.yaml config --quiet && echo "ok compose/compose.yaml"
+          docker compose -f compose/spikes/keycloak.yaml config --quiet && echo "ok compose/spikes/keycloak.yaml"
+          # gateway.override.yaml is only an overlay on the gateway's own Compose file; not renderable alone.
+
+      - name: Relative markdown links resolve
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          bad = []
+          for root, _, files in os.walk('.'):
+              if '.git' in root: continue
+              for name in files:
+                  if not name.endswith('.md'): continue
+                  path = os.path.join(root, name)
+                  text = open(path, encoding='utf-8').read()
+                  for target in re.findall(r'\]\(([^)\s#]+)(?:#[^)]*)?\)', text):
+                      if re.match(r'^[a-z]+:', target) or target.startswith('<'): continue
+                      if not os.path.exists(os.path.join(root, target)):
+                          bad.append(f'{path}: {target}')
+          print('\n'.join(bad) if bad else 'all relative links resolve')
+          sys.exit(1 if bad else 0)
+          PY
