@@ -37,6 +37,7 @@ RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 | Q0.2 ai-gateway doc corrections, Q0.7 gateway capability inventory | committed in ai-gateway (`8f5b627`, `4d7966d`); inventory copied to `evidence/inventory/`; gateway CI green on `4d7966d` |
 | Q0.3 reconcile-ai doc corrections | edited on branch `feature/platform-q0`, awaiting commit; private BRD/TDD annotated (not in git) |
 | S-1, S-2, S-3 spikes | **pass**, see `evidence/spikes/` |
-| **Q0 gate** | all evidence in place; closes when `scripts/check-repos.sh` passes again after the ai-gateway chat commits its in-progress work (§5.3 confirmation, `GatewayLedgerIT`, facts edit) |
+| §5.3 gateway confirmation, `GatewayLedgerIT` | merged into `docs/TDD.md` §5.3 (gateway `cdddbac`, CI green) |
+| **Q0 gate** | closes after the one platform commit below and the S-3 readiness increment in the gateway (`89db71d` plus schemas, in progress) |
 
 Spikes run locally with `scripts/spikes/up.sh`, then `s1.sh`, `s2.sh`, `s3.sh`, then `down.sh`. They need the three `*_DIR` paths and the `KC_*` dev secrets in `.env`. The integration flags (`KNOWLEDGE_ENABLED`, `GATEWAY_ENABLED`) default to `false`, and `KNOWLEDGE_FAIL_CLOSED` defaults to `false`.

@@ -125,22 +125,24 @@ The key is persisted with the job audit record. On success or a gateway error th
 
 ### 5.3 Actual gateway behavior
 
-Codes and names come from `ai-gateway/PLATFORM_FACTS.md` (read from code, 2026-11-14). Q0.7 (2026-11-14, gateway `8f5b627`, stub provider, local run) confirmed that every code in this table is built and has a passing test (`evidence/inventory/GATEWAY_CAPABILITY_INVENTORY.md`), with three exceptions that are test gaps, not missing features: the key character set, the `IDEMPOTENCY_IN_PROGRESS` code string, and `sub` stored in the ledger. Those get tests in the gateway repo; Q2.2 still re-confirms the table against the consumer tests. "Retry" always means at most 1 caller retry with the same key, within the job deadline (§3).
+Codes and names come from `ai-gateway/PLATFORM_FACTS.md` (read from code, 2026-11-14). Q0.7 and Q0.3 (2026-11-14, gateway `4d7966d` plus `GatewayLedgerIT` in `cdddbac`, stub provider, CI green) confirmed every row below against code and tests (`evidence/inventory/GATEWAY_CAPABILITY_INVENTORY.md`, `evidence/inventory/GATEWAY_TDD_5_3_CONFIRMATION.md`). One row changed in wording (`NO_ELIGIBLE_MODEL`, below) and one is not reachable over HTTP with the shipped catalogue. Q2.2 still re-confirms the table against the consumer tests. "Retry" always means at most 1 caller retry with the same key, within the job deadline (§3).
 
 | Gateway result | Ledger row | reconcile-ai action |
 |---|---|---|
 | `200` | yes | Validate response and continue the existing application workflow. |
 | `200` `status=IDEMPOTENT_REPLAY` | yes (new row, `replayOf`) | Use the returned replay result and record replay metadata. |
-| `409 IDEMPOTENCY_IN_PROGRESS` | no | At most 1 recheck with the same key within the job deadline; never a new key. |
-| `409 IDEMPOTENCY_UNKNOWN_OUTCOME` | earlier row | Same as `504 UNKNOWN_OUTCOME`. |
-| `503 NOT_SENT`, `RETRYABLE_FAILURE`, `OVERLOADED`, `MODEL_UNAVAILABLE` | yes | At most 1 same-key retry within the deadline, then typed model-unavailable failure. |
-| `429 RATE_LIMITED` / `TENANT_CONCURRENCY_LIMIT` | no / yes (`NOT_SENT`) | At most 1 same-key retry if `Retry-After` fits the deadline; else typed failure. |
+| `409 IDEMPOTENCY_IN_PROGRESS` (no `Retry-After`) | no | At most 1 recheck with the same key within the job deadline, after a delay reconcile-ai chooses; never a new key. |
+| `409 IDEMPOTENCY_UNKNOWN_OUTCOME` | no new row; the error's `invocationId` is the earlier row | Same as `504 UNKNOWN_OUTCOME`. |
+| `503 NOT_SENT`, `RETRYABLE_FAILURE`, `OVERLOADED`, `MODEL_UNAVAILABLE` (`Retry-After` 5, OVERLOADED 1; the gateway already retried inside the call for `RETRYABLE_FAILURE`) | yes | At most 1 same-key retry within the deadline, then typed model-unavailable failure. |
+| `429 RATE_LIMITED` (`Retry-After` from the limiter) / `TENANT_CONCURRENCY_LIMIT` (`Retry-After` 1) | no / yes (`NOT_SENT`) | At most 1 same-key retry if `Retry-After` fits the deadline; else typed failure. |
 | **`429 BUDGET_BLOCKED`** (`Retry-After` = seconds to window reset) | **yes** | **No retry.** Typed budget failure; job ends, no proposal. |
-| `503 GOVERNANCE_UNAVAILABLE` | yes | No retry; typed model-unavailable failure, no proposal (budget control down, nothing sent). |
+| `503 GOVERNANCE_UNAVAILABLE` (`Retry-After` 5) | yes | No retry; typed model-unavailable failure, no proposal (budget control down, nothing sent). |
 | `504 UNKNOWN_OUTCOME` | yes | Stop; no retry, no failover, no new key; typed unknown outcome; **the job ends**. A retry is a new job. |
 | `422 RISK_BLOCKED` / `SENSITIVITY_BLOCKED` | yes | Do not call a weaker model; route to manual review. |
 | `422 IDEMPOTENCY_KEY_REUSED` | no | Contract defect; typed failure; no retry. |
-| `400`/`401`/`403`/`413`, `502 PROVIDER_CONTRACT_FAILURE`, `503 NO_ELIGIBLE_MODEL` | no / no / no / no, yes, yes | Typed configuration/contract failure; no retry. |
+| `400`/`401`/`403`/`413`, `502 PROVIDER_CONTRACT_FAILURE`, `503 NO_ELIGIBLE_MODEL` | no / no / no / no, yes, yes (for `NO_ELIGIBLE_MODEL` the row status is `PROVIDER_CONTRACT_FAILURE`, certainty `NOT_EXECUTED`; not reachable over HTTP with the shipped catalogue, UNVERIFIED over HTTP) | Typed configuration/contract failure; no retry. |
+
+Other codes `/chat` can return: `400 INVALID_REQUEST`, `400 MISSING_HEADER`, `401 UNAUTHENTICATED`, `403 FORBIDDEN`; with a registry prompt only, `404 PROMPT_NOT_FOUND` and `500 PROMPT_INTEGRITY_FAILURE`; streaming only, `503 STREAM_CAPACITY` and `504 PARTIAL_STREAM`. reconcile-ai treats them as typed configuration/contract failures, no retry. A `BUDGET_BLOCKED` key is released by the gateway, so "no retry" is reconcile-ai's rule, not the gateway's.
 
 There is no gateway `202` response and no gateway polling contract.
 
