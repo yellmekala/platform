@@ -5,9 +5,11 @@ Run: `./mvnw -B verify` at commit `8f5b627` on 2026-11-14 (local, Docker availab
 Result: BUILD SUCCESS, 795 tests run, 4 skipped, 0 failures (gateway-core 316; gateway-adapters 29 + 133 IT, 3 skipped;
 gateway-api 86 + 182 IT; gateway-eval 17, 1 skipped; usage-aggregator 16 + 16 IT). Console Vitest tests are not part of `mvnw`: not run.
 
-**CI is not green on the latest commit.** Last green `ci` run: 43429979147 on `8bf83df`. Run 43444853256 on `2670535` failed on
-`OutboxTransactionalIT.ledgerAndOutboxCommitTogether` (not a Q2 capability). It did not reproduce locally (passed in the full run).
-`8f5b627` has not been pushed, so CI has not run on it. Cause of the CI failure: UNVERIFIED.
+**CI status (updated 2026-11-15 in the platform copy; the gateway's own copy keeps the 2026-11-14 text).** At the time of
+the inventory, `ci` run 43444853256 on `2670535` had failed on `OutboxTransactionalIT.ledgerAndOutboxCommitTogether` and `8f5b627`
+was unpushed. Since then CI is green on every later commit: `4d7966d` (`ci` #21, `image` #9), `cdddbac` (`ci` #22, `image` #10)
+and `4c6b5c8` (`ci` #23, `image` #11). The `2670535` run passed on re-run; `4d7966d` removed one racy assertion from that test.
+Root cause of the single failure: UNVERIFIED (see register E-12).
 
 Command to run one test class (all rows use this form; replace the class name):
 

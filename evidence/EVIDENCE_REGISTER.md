@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 1.8 (2026-11-15) |
+| Version | 1.9 (2026-11-15) |
 | Purpose | Every **[Built]** claim used in a README, deck or interview needs a row here. A claim with no row is not used. |
 | Rule | Status is **CI green** (a CI run link exists), **local pass** (run on a machine, no CI link) or **doc only** (stated in a document, not verified). Never carry a test count across documents without its row. |
 | Facts files (Q0.1) | Committed 2026-11-14. reconcile-ai `82eecd3` (facts taken from `9ee707d`); EKA `a9fe2cf` (from `1e81215`); ai-gateway `2670535` (facts committed in the same commit they describe; earlier draft row cited `8bf83df`). Rows below stay **doc only** until a run is recorded. |
@@ -24,7 +24,7 @@
 | E-08 | ai-gateway: post-send timeout → `UNKNOWN_OUTCOME`, never retried | ai-gateway | `8f5b627` | `UnknownOutcomeIT` 2 (row 7) | 2026-11-14 | `inventory/GATEWAY_CAPABILITY_INVENTORY.md` | **local pass** |
 | E-09 | ai-gateway: one ledger row per terminal path reaching invocation processing; none for auth/schema rejections or `RATE_LIMITED`, `IDEMPOTENCY_IN_PROGRESS`, `IDEMPOTENCY_KEY_REUSED` | ai-gateway | `cdddbac` | `GatewayLedgerIT` 7, `LedgerCompletenessTest` | 2026-11-14 | `inventory/GATEWAY_TDD_5_3_CONFIRMATION.md` | **CI green** (`ci` #22, `image` #10 on `cdddbac`) |
 | E-11 | ai-gateway: budget 429, governance 503, risk and sensitivity 422 built | ai-gateway | `8f5b627` | `ReservationSequenceIT`, `ProjectionFailureIT`, `SecurityAuditIT`, `RestrictedNeverReachesPublicModelIT` | 2026-11-14 | `inventory/GATEWAY_CAPABILITY_INVENTORY.md` | **local pass** (stub provider; Q2 keeps Q2.1–Q2.7) |
-| E-12 | ai-gateway full build | ai-gateway | `8f5b627` | `./mvnw -B verify`: 795 run, 4 skipped, 0 failed | 2026-11-14 | | **CI green** on `4d7966d` (workflow `ci` #21 and `image` #9, main, 2026-11-14, screenshot of the Actions page; run URL not yet recorded). Local `8f5b627`: 795 run, 0 failed. History: `OutboxTransactionalIT.ledgerAndOutboxCommitTogether` failed once on `2670535` (run 43444853256); the Actions page now shows #20 green, cause of the earlier failure UNVERIFIED; `4d7966d` also changes that test |
+| E-12 | ai-gateway full build | ai-gateway | `8f5b627` | `./mvnw -B verify`: 795 run, 4 skipped, 0 failed | 2026-11-14 | | **CI green** on `4d7966d` (`ci` #21, `image` #9), `cdddbac` (`ci` #22, `image` #10) and `4c6b5c8` (`ci` #23, `image` #11), all on main, 2026-11-14/15, from the Actions page (screenshots; run URLs not recorded). Local `8f5b627`: 795 run, 0 failed. History: `OutboxTransactionalIT.ledgerAndOutboxCommitTogether` failed once on `2670535` (run 43444853256) and passed on re-run; `4d7966d` removed one racy assertion from that test; root cause UNVERIFIED and not investigated further |
 | E-10 | 28 labelled cases: single call 96.4% root cause at $0.00015/case, agent mode 100% at $0.0012/case (about 8x). Later 40-case supervised run (2026-11-13): SUPERVISED 7.9x, SUPERVISED_PLANNED 12.3x, limit was 5x | reconcile-ai | `0393997` | `OpenAiInvestigationEvalIT`, `OpenAiAgentEvalIT`, `SupervisedEvalIT` with `gpt-4o-mini`, temperature 0 | 2026-11-09, 2026-11-13 | `docs/proof/phase4-openai-eval.md`, `docs/proof/phase4g-supervised-eval.md` | **local live run, not in CI**; synthetic author-written cases, not a benchmark |
 
 ## Spike results (Q0)
