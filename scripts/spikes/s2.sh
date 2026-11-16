@@ -18,7 +18,7 @@ echo "me as tenant-b: $(curl -s "$EKA_EDGE/api/v1/me" -H "Authorization: Bearer 
 R=$(curl -s -w '\n%{http_code}' "$EKA_EDGE/api/v1/documents" -H "Authorization: Bearer $EA" -F "file=@$F;type=text/markdown")
 echo "upload as tenant-a: HTTP $(echo "$R" | tail -1)  (expect 202)"
 DOC=$(echo "$R" | head -1 | python -c "import sys,json; print(json.load(sys.stdin)['id'])")
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   ST=$(curl -s "$EKA_EDGE/api/v1/documents/$DOC" -H "Authorization: Bearer $EA" | python -c "import sys,json; print(json.load(sys.stdin)['status'])")
   [ "$ST" = ready ] || [ "$ST" = failed ] && break; sleep 2
 done

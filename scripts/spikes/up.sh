@@ -23,7 +23,7 @@ echo "== ai-gateway (stub provider, JWKS mode, port 8280)"
 echo "== EKA edge profile (issuer = platform realm, port 8080)"
 ( cd "$EKA_DIR" && EKA_EDGE_OIDC_ISSUER=$ISSUER EKA_EDGE_OIDC_JWK_SET_URI=$JWKS \
   docker compose -p platform-eka --profile edge up -d --build )
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/me)" = 401 ] && break; sleep 3
 done
 echo "ready: keycloak 8190, gateway 8280, eka edge 8080"

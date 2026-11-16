@@ -6,8 +6,10 @@ set -euo pipefail
 
 ENV_FILE="${1:-.env}"
 [ -f "$ENV_FILE" ] || { echo "missing $ENV_FILE (copy .env.example)"; exit 2; }
-# shellcheck disable=SC1090
-set -a; . "$ENV_FILE"; set +a
+set -a
+# shellcheck source=/dev/null
+. "$ENV_FILE"
+set +a
 
 status=0
 for var in RECONCILE_AI_DIR EKA_DIR GATEWAY_DIR; do
