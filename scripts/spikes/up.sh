@@ -12,7 +12,7 @@ JWKS=http://host.docker.internal:8190/realms/platform/protocol/openid-connect/ce
 
 echo "== Keycloak"
 docker compose --env-file .env -f compose/spikes/keycloak.yaml up -d
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
   curl -fs "$ISSUER/.well-known/openid-configuration" >/dev/null && break; sleep 3
 done
 
