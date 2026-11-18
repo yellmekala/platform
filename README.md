@@ -42,3 +42,24 @@ RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 | **Q0 gate** | **closed 2026-11-15**: all three repos committed and clean (`scripts/check-repos.sh` OK), CI green. Next: Q1 |
 
 Spikes run locally with `scripts/spikes/up.sh`, then `s1.sh`, `s2.sh`, `s3.sh`, then `down.sh`. They need the three `*_DIR` paths and the `KC_*` dev secrets in `.env`. The integration flags (`KNOWLEDGE_ENABLED`, `GATEWAY_ENABLED`) default to `false`, and `KNOWLEDGE_FAIL_CLOSED` defaults to `false`.
+
+## Golden path (Q4.2)
+
+One local stack for the integrated demo. **It is PAID:** the gateway calls OpenAI (`gpt-4o-mini`) with a default tenant cost ceiling of 0.50 USD. Get approval before running.
+
+```bash
+bash scripts/golden/up.sh                      # Keycloak, EKA edge, ai-gateway, reconcile-ai
+pwsh scripts/golden/golden-path.ps1            # demo 1: happy path
+pwsh scripts/golden/golden-path.ps1 -EkaDown   # demo 2: EKA stopped on purpose
+bash scripts/golden/down.sh
+```
+
+| Service | Port |
+|---|---|
+| Keycloak (platform realm) | 8190 |
+| EKA edge | 8080 |
+| ai-gateway | 8280 |
+| reconcile-ai | 8085 |
+| reconcile-ai Postgres | 5433 (EKA's database holds 5432) |
+
+The provider key goes in the git-ignored `.env` only. Logs and runtime state go in `.golden/`, which is git-ignored. Results: `reconcile-ai/docs/proof/q4-platform-golden-path-2026-11-18.md` (E-28).

@@ -4,3 +4,4 @@ evidence/spikes/**/raw/
 *.jwt
 *.token
 .spike-tmp/
+.golden/

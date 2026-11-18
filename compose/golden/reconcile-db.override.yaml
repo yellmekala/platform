@@ -1,0 +1,6 @@
+# Q4.2 golden path: EKA's database already publishes host port 5432, so reconcile-ai's Postgres moves to 5433.
+# Layered on ${RECONCILE_AI_DIR}/docker/docker-compose.yml by scripts/golden/up.sh; the app gets DB_URL accordingly.
+services:
+  postgres:
+    ports: !override
+      - "127.0.0.1:5433:5432"

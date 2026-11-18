@@ -6,7 +6,7 @@ Stages and IDs follow `docs/IMPLEMENTATION_PLAN.md`; evidence IDs (E-xx, S-x) ar
 
 - **Repos:** paths come from `.env` (`RECONCILE_AI_DIR`, `EKA_DIR`, `GATEWAY_DIR`). No submodules.
 - **Live repo state:** run `scripts/check-repos.sh` (branch, head, ahead/behind, uncommitted files, facts file).
-- **Last updated:** 2026-11-18, against reconcile-ai `c489803`, ai-gateway `4e05659`, EKA `3ae3100`, platform `0c3852f`.
+- **Last updated:** 2026-11-18 (local runs of Q1.6, Q1.7, Q2.7, Q4.2, Q4.3, Q4.5, all uncommitted), against reconcile-ai `c489803`, ai-gateway `4e05659`, EKA `3ae3100`, platform `0c3852f`.
 
 Status values: **Done** (evidence recorded) · **Built, untested** (code exists, feature test or register row missing) ·
 **In progress** · **Not started** · **Optional** · **Cut**.
@@ -16,10 +16,10 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 | Stage | Goal | Status |
 |---|---|---|
 | Q0 | Docs and claims match evidence; identity proven | Done |
-| Q1 | reconcile-ai uses tenant-isolated EKA knowledge safely | **In progress: Q1.1–Q1.5 built** (CI pending; Q1.6 and Q1.7 tests built, not run) |
-| Q2 | reconcile-ai model path through ai-gateway | Done (E-17 to E-23) |
+| Q1 | reconcile-ai uses tenant-isolated EKA knowledge safely | Q1.1–Q1.5 built (CI pending); **Q1.6 and Q1.7 Done (local run 2026-11-18, E-26)** |
+| Q2 | reconcile-ai model path through ai-gateway | Done (E-17 to E-23; live provider run E-27) |
 | Q3 | RERO experiment, keep or cut | Deferred until after Q4 (platform integration first); rule frozen at `c489803` |
-| Q4 | Compose demo, evaluation, docs | Not started (except reconcile-ai's own eval) |
+| Q4 | Compose demo, evaluation, docs | **In progress**: Q4.1 built; Q4.2, Q4.3, Q4.5 done locally (E-28, E-29); Q4.4 in progress; Q4.6 optional |
 
 ## Q0: establish the truth
 
@@ -42,8 +42,8 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 | Q1.3 | Query masking, returned-hit screening | reconcile-ai | Built, CI pending (local 166/193 green): `EkaKnowledgeClientTest`, `InvestigationKnowledgeQueryTest` (3) | IBAN masked on the wire; suspect hit dropped, content not logged |
 | Q1.4 | Outcomes `ok`/`empty`/`unavailable`/`rejected`; `KNOWLEDGE_FAIL_CLOSED` | reconcile-ai | Built, CI pending (local 166/193 green): `KnowledgeResultTest` (4), `KnowledgeOutcomeIT` (7), `KnowledgeFailClosedIT` (2) | One test per outcome and per flag value |
 | Q1.5 | Knowledge pre-step on the single-call path, admin document endpoints | reconcile-ai | Built, CI pending (local 166/193 green): pre-step per the ADR (`KnowledgeNeverCitedTest` (4), `KnowledgeArchitectureTest` (3), `KnowledgeOutcomeIT`). Admin document endpoints are **not built, by decision** (procedures are managed in EKA directly) | Roles, audit, cross-tenant 404, no-EKA-chat architecture test. Decision: knowledge is a deterministic pre-step (the service retrieves from EKA, masks, screens, and passes the hits as evidence to the one governed call). No agent tool on the governed path (agent modes are refused while the gateway route is on). Fail-open by default (`KNOWLEDGE_FAIL_CLOSED=false`), outcome recorded, never auto-resolved. ADR: `reconcile-ai/docs/adr/ADR-Q1-knowledge-prestep.md` |
-| Q1.6 | Compose `core` profile, real EKA tenant A/B isolation | platform | Test built (`RealEkaIsolationIT`, tag `eka`), not run; opt-in, excluded from CI. Runbook: `reconcile-ai/docs/proof/q1-6-eka-isolation-runbook.md` | **Blocking:** tenant B sees nothing of tenant A on real edge and core |
-| Q1.7 | Rate limit under 10 concurrent investigations | platform | Test built (`RealEkaIsolationIT`, tag `eka`), not run; opt-in, excluded from CI | Result recorded, not a capacity claim |
+| Q1.6 | Compose `core` profile, real EKA tenant A/B isolation | platform | **Done (local run 2026-11-18, E-26)**: `RealEkaIsolationIT` (tag `eka`) 3/3 passed against the EKA `3ae3100` edge and the platform realm; opt-in, excluded from CI. Runbook: `reconcile-ai/docs/proof/q1-6-eka-isolation-runbook.md` | **Blocking, passed:** tenant B got EMPTY on tenant A's exact marker text, 404 on its document id, and the listing did not contain it |
+| Q1.7 | Rate limit under 10 concurrent investigations | platform | **Done (local run 2026-11-18, E-26)**: 10 concurrent lookups for tenant-a all OK; 199 to 380 ms | Result recorded, one run on one laptop, not a capacity claim |
 
 ## Q2: reconcile-ai through ai-gateway
 
@@ -55,7 +55,7 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 | Q2.4 | `gateway_call` ledger correlation | reconcile-ai | Done | E-19 |
 | Q2.5 | Sensitive-data policy, masking on the wire | reconcile-ai | Done | E-19 |
 | Q2.6 | Budget policy | reconcile-ai | Done | E-19 |
-| Q2.7 | Opt-in real gateway and live-provider runs | reconcile-ai | Done (stub provider); live run needs approval | E-20 |
+| Q2.7 | Opt-in real gateway and live-provider runs | reconcile-ai | Done (stub provider run; **live provider run 2026-11-18 passed**, one job, ledger cost 0.00017445 USD) | E-20, E-27 |
 | Q2.x | Reconcile reads the gateway ledger; `GET /investigations/{id}/gateway-calls` | reconcile-ai | Done | E-21 (`GatewayReconcileLedgerIT`, `e15a7e1`) |
 | Q2.x | Per-tenant gateway clients, token `tenant_id` must match the job | reconcile-ai | Done | E-21 (`TenantGatewayTokensTest`, `GatewayPerTenantCredentialsIT`) |
 | Q2.x | Shared Redis rate limit; queue gauges; KEDA overlay | reconcile-ai | Done | E-21 (`RedisTokenBucketRateLimiterIT`, `SharedRateLimitIT`, `InvestigationQueueMetricsTest`, kubeconform) |
@@ -80,11 +80,11 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 
 | ID | Feature | Repo | Status | Feature test |
 |---|---|---|---|---|
-| Q4.1 | Console: knowledge state, gateway execution metadata, reconcile screen | reconcile-ai `ui/` | Not started | Karma specs |
-| Q4.2 | Compose golden path (Q1 + Q2; RERO optional profile) | platform | Not started | Golden-path IT on the full stack |
-| Q4.3 | Evaluation report: counts, intervals, failures, limits | reconcile-ai, platform | Partial: reconcile-ai single/agent/supervised runs exist (E-10) | Needs runs on the integrated path |
-| Q4.4 | README and architecture diagram, every claim mapped | platform | Not started | Claim-to-register check |
-| Q4.5 | Two demos: golden path, deliberate failure | platform | Not started | Scripts exit 0 on a clean stack |
+| Q4.1 | Console: knowledge state, gateway execution metadata, reconcile screen | reconcile-ai `ui/` | **Built** (uncommitted): knowledge outcome badge with degraded warning, unknown-outcome warning with reconcile form (APPROVER_L2/SRE_ADMIN), gateway-calls table. Limit: no "latest job for a break" endpoint, so only a job started in the session is shown | Karma 24/24 (was 17) |
+| Q4.2 | Compose golden path (Q1 + Q2; RERO optional profile) | platform | **Done local (2026-11-18, E-28)**: `scripts/golden/up.sh` + `golden-path.ps1`; paid (gpt-4o-mini via the gateway). Found and fixed a card-masking gap | Both demos resolved, audit chain valid |
+| Q4.3 | Evaluation report: counts, intervals, failures, limits | reconcile-ai, platform | **Done for the 28-case run (2026-11-18, E-29)**: root cause 27/28 both; route 19/28 integrated vs 24/28 baseline, all five differences cautious. Cause not separated (an ablation needs a new paid-run approval); n=28, not significant | Counts reported, no intervals |
+| Q4.4 | README and architecture diagram, every claim mapped | platform | **In progress**: reconcile-ai README has the measured paragraph and Mermaid diagram; platform README has the golden-path section; claim-to-register check not done | Claim-to-register check |
+| Q4.5 | Two demos: golden path, deliberate failure | platform | **Done local (2026-11-18, E-28)**: happy path and `-EkaDown` | Both demos passed; not run on a clean-stack CI |
 | Q4.6 | Optional AWS deploy-record-destroy | platform | Optional | Needs credentials and cost approval |
 
 ## Adjacent repo: ops-agent (outside the Q0-Q4 stages)
@@ -103,7 +103,7 @@ calling. The plan keeps it separate ("no merge of the two incident agents").
 | Item | Repo | Status |
 |---|---|---|
 | Register rows for `e15a7e1`, `d0da196`, `c489803` (E-21 to E-23) and ops-agent `4d4aeaa` (E-24) | platform | Done |
-| README / `PLATFORM_FACTS.md` test counts to 166 unit / 193 IT | reconcile-ai | Done (uncommitted) |
+| README / `PLATFORM_FACTS.md` test counts to 168 unit / 193 IT / 24 UI | reconcile-ai | Done (uncommitted) |
 | KEDA section in `k8s/README.md` | reconcile-ai | Done (uncommitted) |
 | ai-gateway is 3 commits ahead of `origin/main` (unpushed) | ai-gateway | Open: your push |
 | `D:\Dev\reconcile-ai` is an older second clone with one unpushed commit (`0b04370`) | reconcile-ai | Decide: drop or review; source of truth is the `ReconcileAI_Phase1` checkout |

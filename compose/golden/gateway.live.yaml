@@ -1,0 +1,12 @@
+# Q4.2 golden path: layered on ${GATEWAY_DIR}/deploy/compose.yaml AFTER compose/spikes/gateway.override.yaml.
+# Switches the gateway from the stub to its real-provider profile (OpenAI gpt-4o-mini). PAID: run only with approval.
+# The key comes from the shell environment (scripts/golden/up.sh loads it from the git-ignored platform .env) and is
+# passed to the gateway only; reconcile-ai never holds a chat provider key on this route.
+# Never run `docker compose config` with this file while the key is set: it prints interpolated values.
+services:
+  gateway:
+    environment:
+      SPRING_PROFILES_ACTIVE: real-provider
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?set OPENAI_API_KEY in the platform .env for the paid golden path}
+      # Spend backstop for every tenant without its own budget row (gateway.budget.default-cost-ceiling-usd).
+      GATEWAY_BUDGET_DEFAULTCOSTCEILINGUSD: "0.50"
