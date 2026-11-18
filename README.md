@@ -63,3 +63,33 @@ bash scripts/golden/down.sh
 | reconcile-ai Postgres | 5433 (EKA's database holds 5432) |
 
 The provider key goes in the git-ignored `.env` only. Logs and runtime state go in `.golden/`, which is git-ignored. Results: `reconcile-ai/docs/proof/q4-platform-golden-path-2026-11-18.md` (E-28).
+
+## Test evidence (latest)
+
+Cross-repo view of what was tested on 2026-11-16 to 2026-11-18. Each feature has a row in [`evidence/EVIDENCE_REGISTER.md`](evidence/EVIDENCE_REGISTER.md); per-service detail is in each repo's `docs/testing/FEATURE_TESTING_GUIDE.md`.
+
+| Feature | How it was tested | Result | Evidence |
+|---|---|---|---|
+| Knowledge pre-step (Q1.1 to Q1.5) | reconcile-ai unit and IT, stub EKA from its OpenAPI | 166 unit / 193 IT green; CI #52 | E-25 |
+| EKA tenant isolation (Q1.6) | `RealEkaIsolationIT` vs real EKA edge (free) | 3/3; tenant B EMPTY, 404, not listed | E-26 |
+| EKA concurrency (Q1.7) | 10 parallel lookups | 10/10 OK, 199 to 380 ms, one laptop | E-26 |
+| Gateway governance (Q2.3 to Q2.6, ledger, per-tenant, rate limit) | ITs on a schema-checked fake gateway, real Redis | one request on unknown outcome; 40 concurrent: 10 allowed | E-18, E-19, E-21, E-22 |
+| Live gateway run (Q2.7) | One call, real gateway to OpenAI; paid, approved | 719 in / 111 out tokens, $0.00017445 | E-27, [P3](docs/testing/FEATURE_TESTING_GUIDE.md#p3-live-gateway-run-q27) |
+| Card-masking fix | Found by the golden path; 2 new unit tests | Refused at cost 0, fixed; 168 unit / 193 IT | E-28 |
+| Flaky recovery-sweep test | CI #54 failure, test config fix | #58 green | E-26 |
+| Golden path and EKA-down demo (Q4.2, Q4.5) | Real four-service stack, two demos; paid, approved | Both RESOLVED, audit valid; $0.00023460, $0.00018810 | E-28, [P4](docs/testing/FEATURE_TESTING_GUIDE.md#p4-golden-path-and-eka-down-demo-q42-and-q45) |
+| Integrated evaluation (Q4.3) | 28 labelled cases, baseline vs integrated; paid, approved | Root cause 27/28 both; route 19/28 vs 24/28 | E-29, [P5](docs/testing/FEATURE_TESTING_GUIDE.md#p5-integrated-evaluation-q43) |
+| Knowledge ablation (Q4.3) | Same cases, knowledge off; paid, approved | Route 24/28 = baseline; p = 0.375 | E-30, [P6](docs/testing/FEATURE_TESTING_GUIDE.md#p6-knowledge-ablation-q43) |
+| Claim map (Q4.4) | Claim-to-register review | 23 claims; 5 fixed, 1 labelled unbacked | [claim map](docs/proof/q4-4-claim-map-2026-11-18.md) |
+| RERO Q3.1 to Q3.6, fakes | reconcile-ai ITs, rero pytest, contract schemas | 197 unit / 224 IT; rero 143 tests; budget 5 of 30 | E-31, [P8](docs/testing/FEATURE_TESTING_GUIDE.md#p8-rero-q31-to-q36-across-three-repos) |
+| Q3.7 RERO keep/cut evaluation | Paid, approved, real gateway, 28 cases, same day | **CUT**: C1-C3 fail (root cause 26/28 vs 28/28), C4-C6 pass; $0.0145 | [P9](docs/testing/FEATURE_TESTING_GUIDE.md#p9-q37-rero-keepcut-evaluation) |
+| Q4.6 AWS deploy-record-destroy | LocalStack only so far | pending real AWS credentials | [P10](docs/testing/FEATURE_TESTING_GUIDE.md#p10-q46-aws-deploy-record-destroy) |
+
+| Repo | CI run | Commit |
+|---|---|---|
+| reconcile-ai | `ci` #59 (PR), #60 (main); RERO on fakes | `9479cdb` |
+| rero | `ci` #2 (fakes) | `b2ba078` |
+| platform | `ci` #9 | `1ceb1f1` |
+
+Limits: live rows are one run on one laptop with synthetic cases (n = 28), not benchmarks. Guide, including how to read
+the register: [docs/testing/FEATURE_TESTING_GUIDE.md](docs/testing/FEATURE_TESTING_GUIDE.md).

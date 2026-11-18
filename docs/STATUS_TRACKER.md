@@ -18,7 +18,7 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 | Q0 | Docs and claims match evidence; identity proven | Done |
 | Q1 | reconcile-ai uses tenant-isolated EKA knowledge safely | Q1.1–Q1.5 built (CI pending); **Q1.6 and Q1.7 Done (local run 2026-11-18, E-26)** |
 | Q2 | reconcile-ai model path through ai-gateway | Done (E-17 to E-23; live provider run E-27) |
-| Q3 | RERO experiment, keep or cut | **Q3.1 to Q3.6 built on fakes, CI green (2026-11-18, E-31)**; Q3.7 keep/cut run pending approval; rule frozen at `c489803` |
+| Q3 | RERO experiment, keep or cut | **Q3.1 to Q3.6 built on fakes, CI green (2026-11-18, E-31)**; **Q3.7 done 2026-11-18: CUT** (C1, C2, C3 fail; E-32); RERO stays disabled by default; rule frozen at `c489803` |
 | Q4 | Compose demo, evaluation, docs | **Done except optional Q4.6**: Q4.1 built; Q4.2, Q4.3, Q4.5 done locally (E-28, E-29, E-30); Q4.4 done (claim map); Q4.6 moved to final phase (LocalStack proof only; real AWS pending credentials) |
 
 ## Q0: establish the truth
@@ -74,7 +74,7 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 | Q3.4 | Fixed graph, fake model, atomic tool budget | rero | **Done, CI green (2026-11-18, E-31)**: LangGraph fixed linear graph, fake model, local tool budget and deadline, citation checks |
 | Q3.5 | Citation validation, one-way self-check | reconcile-ai, rero | **Done, CI green (2026-11-18, E-31)**: RERO mode (off by default), poll, citation subset check, CHALLENGE → manual review, no resolve/write path (`ReroInvestigationIT` 13, `ReroArchitectureTest`). reconcile-ai 197 unit / 224 IT green |
 | Q3.6 | Optional gateway adapter | rero | **Done, CI green (2026-11-18, E-31)**: gateway adapter against a fake gateway; unknown outcome = exactly one request, no retry |
-| Q3.7 | Evaluate under the fixed rule; keep or cut | reconcile-ai | Not started; paid run (both engines, same day) needs approval. Default decision is CUT |
+| Q3.7 | Evaluate under the fixed rule; keep or cut | reconcile-ai | **Done 2026-11-18 (E-32): CUT.** Primary 28: root cause 28/28 baseline vs 26/28 RERO (McNemar p = 0.50), one wrong cause to L1 (HRD-002), recall 24/24 vs 23/24; cost 1.34x, p95 0.84x, budget/idempotency pass. RERO stays off by default. Spend 0.0145 USD |
 
 ## Q4: portfolio evidence and demo
 
@@ -97,6 +97,14 @@ calling. The plan keeps it separate ("no merge of the two incident agents").
 |---|---|
 | Webhook intake, read-only tools, audit, guardrails, email (`4d4aeaa`) | Done (E-24); scripted-model tests, one fixture live run in ops-agent `docs/evidence/live-triage.md` |
 | End-to-end run against the gateway demo stack (alert fires, email arrives) | Not recorded; a live model call needs paid-run approval |
+
+## Final phase
+
+| Item | Repo | Status |
+|---|---|---|
+| Extend README "Test evidence" tables and `FEATURE_TESTING_GUIDE.md` to all features in all repos (reconcile-ai Phase 1-5 features, ai-gateway, EKA, ops-agent, rero), each with test method, result and register link | all | Pending (reconcile-ai, rero and platform cover the 2026-11-16 to 2026-11-18 features, first draft 2026-11-18) |
+| Q4.6 AWS deploy-record-destroy | platform, reconcile-ai | Pending real AWS credentials (LocalStack proof only); cloud spend needs approval |
+| Q3.7 RERO keep/cut evaluation | reconcile-ai, rero | Done (CUT, E-32); README rows and all three guides updated |
 
 ## Housekeeping
 
