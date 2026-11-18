@@ -18,8 +18,8 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 | Q0 | Docs and claims match evidence; identity proven | Done |
 | Q1 | reconcile-ai uses tenant-isolated EKA knowledge safely | Q1.1–Q1.5 built (CI pending); **Q1.6 and Q1.7 Done (local run 2026-11-18, E-26)** |
 | Q2 | reconcile-ai model path through ai-gateway | Done (E-17 to E-23; live provider run E-27) |
-| Q3 | RERO experiment, keep or cut | Deferred until after Q4 (platform integration first); rule frozen at `c489803` |
-| Q4 | Compose demo, evaluation, docs | **Done except optional Q4.6**: Q4.1 built; Q4.2, Q4.3, Q4.5 done locally (E-28, E-29); Q4.4 done (claim map); Q4.6 optional |
+| Q3 | RERO experiment, keep or cut | **Q3.1 to Q3.6 built on fakes (2026-11-18)**; Q3.7 keep/cut run pending approval; rule frozen at `c489803` |
+| Q4 | Compose demo, evaluation, docs | **Done except optional Q4.6**: Q4.1 built; Q4.2, Q4.3, Q4.5 done locally (E-28, E-29, E-30); Q4.4 done (claim map); Q4.6 moved to final phase (LocalStack proof only; real AWS pending credentials) |
 
 ## Q0: establish the truth
 
@@ -68,13 +68,13 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 
 | ID | Feature | Repo | Status |
 |---|---|---|---|
-| Q3.1 | Schemas, FastAPI skeleton, config validation, CI | rero (new, sibling of reconcile-ai) | Not started |
-| Q3.2 | Service JWT (platform Keycloak), run-token check, internal read-only API, RLS scope | reconcile-ai, rero | Not started |
-| Q3.3 | Idempotent run persistence, TTL purge | rero | Not started |
-| Q3.4 | Fixed graph, fake model, atomic tool budget | rero | Not started |
-| Q3.5 | Citation validation, one-way self-check | reconcile-ai, rero | Not started |
-| Q3.6 | Optional gateway adapter | rero | Not started |
-| Q3.7 | Evaluate under the fixed rule; keep or cut | reconcile-ai | Not started; needs paid-run approval |
+| Q3.1 | Schemas, FastAPI skeleton, config validation, CI | rero (new, sibling of reconcile-ai) | **Done local (2026-11-18)**: Contract C + 7 schemas/25 examples; FastAPI skeleton, fail-fast config, probes, Dockerfile and CI file (not yet run on GitHub). rero: 143 tests green |
+| Q3.2 | Service JWT (platform Keycloak), run-token check, internal read-only API, RLS scope | reconcile-ai, rero | **Done local (2026-11-18)**: ES256 run token, internal read-only chain, atomic tool budget (V16). `RunTokenIT` (15), `InternalApiReadOnlyTest`, `ReroToolBudgetConcurrencyIT` |
+| Q3.3 | Idempotent run persistence, TTL purge | rero | **Done local (2026-11-18)**: idempotent runs, canonical hash excludes tokens, no tokens/prompts/payloads stored, TTL purge, restart = FAILED/RESTARTED |
+| Q3.4 | Fixed graph, fake model, atomic tool budget | rero | **Done local (2026-11-18)**: LangGraph fixed linear graph, fake model, local tool budget and deadline, citation checks |
+| Q3.5 | Citation validation, one-way self-check | reconcile-ai, rero | **Done local (2026-11-18)**: RERO mode (off by default), poll, citation subset check, CHALLENGE → manual review, no resolve/write path (`ReroInvestigationIT` 13, `ReroArchitectureTest`). reconcile-ai 197 unit / 224 IT green |
+| Q3.6 | Optional gateway adapter | rero | **Done local (2026-11-18)**: gateway adapter against a fake gateway; unknown outcome = exactly one request, no retry |
+| Q3.7 | Evaluate under the fixed rule; keep or cut | reconcile-ai | Not started; paid run (both engines, same day) needs approval. Default decision is CUT |
 
 ## Q4: portfolio evidence and demo
 
@@ -82,10 +82,10 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 |---|---|---|---|---|
 | Q4.1 | Console: knowledge state, gateway execution metadata, reconcile screen | reconcile-ai `ui/` | **Built** (uncommitted): knowledge outcome badge with degraded warning, unknown-outcome warning with reconcile form (APPROVER_L2/SRE_ADMIN), gateway-calls table. Limit: no "latest job for a break" endpoint, so only a job started in the session is shown | Karma 24/24 (was 17) |
 | Q4.2 | Compose golden path (Q1 + Q2; RERO optional profile) | platform | **Done local (2026-11-18, E-28)**: `scripts/golden/up.sh` + `golden-path.ps1`; paid (gpt-4o-mini via the gateway). Found and fixed a card-masking gap | Both demos resolved, audit chain valid |
-| Q4.3 | Evaluation report: counts, intervals, failures, limits | reconcile-ai, platform | **Done for the 28-case run (2026-11-18, E-29)**: root cause 27/28 both; route 19/28 integrated vs 24/28 baseline, all five differences cautious. Cause not separated (an ablation needs a new paid-run approval); n=28, not significant | Counts reported, no intervals |
+| Q4.3 | Evaluation report: counts, intervals, failures, limits | reconcile-ai, platform | **Done for the 28-case run (2026-11-18, E-29)**: root cause 27/28 both; route 19/28 integrated vs 24/28 baseline, all five differences cautious. Ablation (E-30, gateway on, knowledge off) returned 24/28 = baseline, so the drop is attributable to the knowledge pre-step on this corpus, not the gateway; next step (relevance threshold) not done; n=28, not significant (exact p = 0.375) | Counts reported, no intervals |
 | Q4.4 | README and architecture diagram, every claim mapped | platform | **Done (2026-11-18)**: 23 claims checked against the register and proof docs; 5 stale statements fixed, 1 unbacked (24 UI specs, no register row) labelled. Claim map: [`docs/proof/q4-4-claim-map-2026-11-18.md`](proof/q4-4-claim-map-2026-11-18.md) | Claim-to-register check passed |
 | Q4.5 | Two demos: golden path, deliberate failure | platform | **Done local (2026-11-18, E-28)**: happy path and `-EkaDown` | Both demos passed; not run on a clean-stack CI |
-| Q4.6 | Optional AWS deploy-record-destroy | platform | Optional | Needs credentials and cost approval |
+| Q4.6 | Optional AWS deploy-record-destroy | platform | **Moved to the final phase, pending real AWS credentials (2026-11-18).** Fake-AWS proof exists: reconcile-ai CI job `terraform apply + destroy against LocalStack` green on `ci` #56 (`67c4f14`), plus `terraform fmt/validate/test/tflint/checkov`. Real deploy-record-destroy via `deploy-aws.yml` not run: no AWS account credentials yet, and cloud spend needs approval | Real run with credentials, cost recorded, destroy confirmed |
 
 ## Adjacent repo: ops-agent (outside the Q0-Q4 stages)
 
