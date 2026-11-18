@@ -159,17 +159,17 @@ Paid runs and cloud spend need approval each time.
 
 | ID | Item | Repo | Needs | Size | Status |
 |---|---|---|---|---|---|
-| PQ1.2.1 | KEDA overlay on a real cluster (kind + KEDA); only a schema check so far | reconcile-ai | Free, heavier setup | M | Pending |
+| PQ1.2.1 | KEDA overlay on a real cluster (kind + KEDA); only a schema check so far | reconcile-ai | Free, heavier setup | M | **Done (2026-11-19, E-44)**: kind + KEDA 2.21 with stub app and stub Prometheus; ScaledObject Ready, scaled 2→4→6, held during Prometheus outage, slow scale-down per 300 s window. Bug fixed: overlay lacked `namespace: reconcile`. Real app metrics and CPU trigger not proven |
 | PQ1.2.2 | ops-agent end to end on the gateway demo stack: alert fires and the email arrives | ops-agent, platform | Paid, small | S | **Done (2026-11-18)**: 3 live alerts (2 via real Alertmanager), gpt-4o-mini, 13/13 tool calls OK, 3 emails in Mailpit, duplicate delivery DUPLICATE; ~0.0025 USD from token counts. ops-agent calls OpenAI directly (gateway has no tool-calling passthrough), so no gateway ledger rows; JWT path not exercised (no realm client) |
 | PQ1.2.3 | EKA triage agent and web fallback with a live model against the full stack, plus fallback hit rate | EKA | Paid | M | **Done (2026-11-18)**: 4 live alerts → 4 reports in Mailpit (10–16 s), 19 tool calls audited; report quality mixed (1 fully right, 2 wrong cause; edge/Keycloak absent). Web fallback at default gate 0.50: triggered 0/6 page-answerable (cosine of off-topic questions 0.55–0.67); at 0.72 (tuned post hoc) 4/6 answered; never triggered for corpus questions; 4/4 unanswerable refused. Spend 0.00755 USD. Found: `.env` admin key hash ≠ monitoring/secrets/admin_key |
 | PQ1.2.4 | Re-measure after the D1.1.1 relevance filter (more cases or repeated runs for confidence intervals) | reconcile-ai | Paid | M | **Done (2026-11-18, E-36)**: 3 x 28 runs, route 21/28 (75.0%) each; partial help, not significant, corpus reseeded; spend 0.0145 USD |
-| PQ1.2.5 | EKA deploy workflow (`jq` step) and queue path on LocalStack | EKA | Free, Docker | S | Pending |
+| PQ1.2.5 | EKA deploy workflow (`jq` step) and queue path on LocalStack | EKA | Free, Docker | S | **Done (2026-11-19, E-45)**: `jq` step 7/7; LocalStack drill ALL PASSED (apply, DLQ redrive after 5 receives, ALARM → SNS → SQS → ops-agent → 1 email; OK and malformed send none; destroy). Real ECS register/deploy needs AWS (final phase) |
 | PQ1.2.6 | Live Bedrock runs and the OpenAI vs Bedrock comparison (reconcile-ai 4D, ai-gateway 11.9, EKA) | reconcile-ai, ai-gateway, EKA | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
 | PQ1.2.7 | Real SMTP delivery in all three services | reconcile-ai, ai-gateway, EKA, ops-agent | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
 | PQ1.2.8 | Real AWS runs: Q4.6 deploy-record-destroy, S3 export, `terraform apply`, log shipping | all | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
-| PQ1.2.9 | TDD §9 open items 4 and 5 and V-6/V-8 (gateway `tenant_id` over 64 characters, similar-break tool fields, default tuning) | platform | Free | S | Pending |
-| PQ1.2.10 | Record run URLs for E-12 and E-25 (screenshots only so far) | platform | Free | S | Pending |
-| PQ1.2.11 | Extend evidence tables and guides to reconcile-ai Phase 1 to 5 features (see Final phase) | reconcile-ai | Free | M | Pending |
+| PQ1.2.9 | TDD §9 open items 4 and 5 and V-6/V-8 (gateway `tenant_id` over 64 characters, similar-break tool fields, default tuning) | platform | Free | S | **Done (2026-11-19, E-46)**: already implemented; tests added (`ClaimShapeValidatorTest` 64 accepted / 65 rejected; `SimilarBreaksToolIT` only 3 fields, same tenant, approved only). Defaults kept against measured p95. TDD §9 items 4, 5, 7 resolved. Open: EKA under concurrent load not run |
+| PQ1.2.10 | Record run URLs for E-12 and E-25 (screenshots only so far) | platform | Free | S | **Done (2026-11-19)**: E-12 (6 ai-gateway runs) and E-25 (reconcile-ai run 44228420209) now carry run ids |
+| PQ1.2.11 | Extend evidence tables and guides to reconcile-ai Phase 1 to 5 features (see Final phase) | reconcile-ai | Free | M | **Done (2026-11-19, E-47)**: reconcile-ai guide F21–F31 and Phase 1–5 evidence map; README table. Gaps: `docs/media/` empty (E-14 screenshot missing); no register rows yet for audit anchoring, alerts, Bedrock, Terraform |
 
 ## Final phase
 
