@@ -19,6 +19,7 @@ the features tested on 2026-11-16 to 2026-11-18. Per-feature tests inside a serv
 - [P8 RERO Q3.1 to Q3.6 across three repos](#p8-rero-q31-to-q36-across-three-repos)
 - [P9 Q3.7 RERO keep/cut evaluation](#p9-q37-rero-keepcut-evaluation)
 - [P10 Q4.6 AWS deploy-record-destroy](#p10-q46-aws-deploy-record-destroy)
+- [P11 PQ1.1 and PQ1.2.4 results, 2026-11-18](#p11-pq11-and-pq124-results-2026-11-18)
 - [Latest CI runs](#latest-ci-runs)
 
 ## How to read the evidence register
@@ -114,7 +115,7 @@ significant. E-29.
 
 **Result (2026-11-18).** Route 24/28 (85.7%), equal to the baseline, so the drop in P5 is attributable to the knowledge
 pre-step on this corpus, not the gateway. Exact two-sided p = 0.375 (4/1 split of 5 discordant cases). Ledger 25 OK
-rows, 0.00417405 USD; total OpenAI spend that day about 0.0144 USD. Relevance-threshold fix not built. E-30.
+rows, 0.00417405 USD; total OpenAI spend that day about 0.0144 USD. The relevance filter was built later and re-measured (P11, E-36). E-30.
 
 **Interview question.** *How did you find the cause?* I changed one variable, kept everything else fixed, and reported
 the result with its p-value rather than claiming significance.
@@ -148,10 +149,27 @@ Status: **pending real AWS credentials.** Only fake-AWS proof exists: the reconc
 `terraform apply + destroy against LocalStack` was green on `ci` #56 (`67c4f14`), plus `terraform fmt/validate/test/tflint/checkov`.
 No real apply has been run; cloud spend needs explicit approval.
 
+## P11 PQ1.1 and PQ1.2.4 results, 2026-11-18
+
+**Relevance filter (PQ1.2.4, E-36).** Same 28 cases, three paid runs (approved, cap 0.10 USD), `min-score` 0.60 fixed
+before the runs. Route 21/28 (75.0%) in each run, against 24/28 baseline and 19/28 unfiltered; root cause 27/28.
+Wilson 95% interval 56.7% to 87.3%, which contains the baseline. Partial help: two cases recovered, three
+missing-entry cases did not. Spend 0.0145 USD. The EKA corpus had to be reseeded (a reconstruction).
+
+**Other results.** `RealGatewayIT` and `RealGatewayPerTenantIT` pass on the local stack (E-20, E-34); the key-free
+`PlatformGoldenPathIT` and `PlatformEkaDownIT` run in the default build (E-35, CI link after the push); UI specs are
+CI green, 24/24 then 29/29 (E-33); the Trivy gate is green on main (E-40); ai-gateway, EKA and ops-agent results are
+E-37 to E-43. Register rows E-07, E-08, E-11, E-18, E-19, E-21, E-22 now have CI links.
+
+**Limits.** One run per live row, synthetic cases, n = 28; the hand scoring (E-41) has one scorer.
+
 ## Latest CI runs
 
 | Repo | CI run | Commit | Run type |
 |---|---|---|---|
+| reconcile-ai | `ci` #66 (main) | `886cc9e` | default build, Trivy gate, UI 29/29 |
 | reconcile-ai | `ci` #59 (PR), #60 (main) | `9479cdb` | default build, fakes for RERO |
+| ai-gateway | `ci` #28 | `db75e82` | full build, `e2e` job |
+| ops-agent | `ci` #7 | `f14be6b` | unit and IT |
 | rero | `ci` #2 | `b2ba078` | fakes |
 | platform | `ci` #9 | `1ceb1f1` | structure and links |

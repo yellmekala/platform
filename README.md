@@ -83,11 +83,18 @@ Cross-repo view of what was tested on 2026-11-16 to 2026-11-18. Each feature has
 | Claim map (Q4.4) | Claim-to-register review | 23 claims; 5 fixed, 1 labelled unbacked | [claim map](docs/proof/q4-4-claim-map-2026-11-18.md) |
 | RERO Q3.1 to Q3.6, fakes | reconcile-ai ITs, rero pytest, contract schemas | 197 unit / 224 IT; rero 143 tests; budget 5 of 30 | E-31, [P8](docs/testing/FEATURE_TESTING_GUIDE.md#p8-rero-q31-to-q36-across-three-repos) |
 | Q3.7 RERO keep/cut evaluation | Paid, approved, real gateway, 28 cases, same day | **CUT**: C1-C3 fail (root cause 26/28 vs 28/28), C4-C6 pass; $0.0145 | [P9](docs/testing/FEATURE_TESTING_GUIDE.md#p9-q37-rero-keepcut-evaluation) |
+| Relevance filter re-measure (PQ1.2.4) | 28 cases x 3 runs, `min-score` 0.60; paid, approved | Route 21/28 (75.0%) each run vs 19/28 unfiltered, 24/28 baseline; partial help, not significant; corpus reseeded | E-36, [P11](docs/testing/FEATURE_TESTING_GUIDE.md#p11-pq11-and-pq124-results-2026-11-18) |
+| Real gateway, per-tenant realm clients (PQ1.1.1, PQ1.1.2) | `RealGatewayIT`, `RealGatewayPerTenantIT` on the local stack (free) | Passed; cross-tenant read denied both ways | E-20, E-34 |
+| Key-free golden path and EKA-down (PQ1.1.6) | `PlatformGoldenPathIT`, `PlatformEkaDownIT` in the default build | Both pass; reconcile-ai 211 unit / 250 IT locally; CI after push | E-35 |
+| UI specs, Trivy gate, ai-gateway, EKA, ops-agent (PQ1.1.3, D1.1.3 to D1.1.7, PQ1.1.7 to PQ1.1.9) | CI runs and local drills | UI 24/24 then 29/29; Trivy gate green; recovery, response-field and drill tests green; EKA hand scoring 44/44 | E-33, E-37 to E-43 |
 | Q4.6 AWS deploy-record-destroy | LocalStack only so far | pending real AWS credentials | [P10](docs/testing/FEATURE_TESTING_GUIDE.md#p10-q46-aws-deploy-record-destroy) |
 
 | Repo | CI run | Commit |
 |---|---|---|
-| reconcile-ai | `ci` #59 (PR), #60 (main); RERO on fakes | `9479cdb` |
+| reconcile-ai | `ci` #66 (main, Trivy gate, UI 29/29); earlier #59, #60 (RERO on fakes) | `886cc9e` |
+| ai-gateway | `ci` #28 and `image` (main, e2e job) | `db75e82` |
+| ops-agent | `ci` #7 | `f14be6b` |
+| EKA | CI run 44298803444 | `f2ce37e` |
 | rero | `ci` #2 (fakes) | `b2ba078` |
 | platform | `ci` #9 | `1ceb1f1` |
 

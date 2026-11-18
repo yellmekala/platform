@@ -6,7 +6,7 @@ Stages and IDs follow `docs/IMPLEMENTATION_PLAN.md`; evidence IDs (E-xx, S-x) ar
 
 - **Repos:** paths come from `.env` (`RECONCILE_AI_DIR`, `EKA_DIR`, `GATEWAY_DIR`). No submodules.
 - **Live repo state:** run `scripts/check-repos.sh` (branch, head, ahead/behind, uncommitted files, facts file).
-- **Last updated:** 2026-11-18 (local runs of Q1.6, Q1.7, Q2.7, Q4.2, Q4.3, Q4.5, all uncommitted), against reconcile-ai `c489803`, ai-gateway `4e05659`, EKA `3ae3100`, platform `0c3852f`.
+- **Last updated:** 2026-11-18 (evening: Phase D1.1 and PQ1.1 work, register v1.18), against reconcile-ai `0add708` plus uncommitted PQ1.1.1/2/6 and PQ1.2.4 files, ai-gateway `db75e82`, EKA `5722356`/`f2ce37e`, ops-agent `f14be6b`.
 
 Status values: **Done** (evidence recorded) · **Built, untested** (code exists, feature test or register row missing) ·
 **In progress** · **Not started** · **Optional** · **Cut**.
@@ -16,7 +16,7 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 | Stage | Goal | Status |
 |---|---|---|
 | Q0 | Docs and claims match evidence; identity proven | Done |
-| Q1 | reconcile-ai uses tenant-isolated EKA knowledge safely | Q1.1–Q1.5 built (CI pending); **Q1.6 and Q1.7 Done (local run 2026-11-18, E-26)** |
+| Q1 | reconcile-ai uses tenant-isolated EKA knowledge safely | Q1.1–Q1.5 Done, CI green (E-25, `ci` #52); **Q1.6 and Q1.7 Done (local run 2026-11-18, E-26)** |
 | Q2 | reconcile-ai model path through ai-gateway | Done (E-17 to E-23; live provider run E-27) |
 | Q3 | RERO experiment, keep or cut | **Q3.1 to Q3.6 built on fakes, CI green (2026-11-18, E-31)**; **Q3.7 done 2026-11-18: CUT** (C1, C2, C3 fail; E-32); RERO stays disabled by default; rule frozen at `c489803` |
 | Q4 | Compose demo, evaluation, docs | **Done except optional Q4.6**: Q4.1 built; Q4.2, Q4.3, Q4.5 done locally (E-28, E-29, E-30); Q4.4 done (claim map); Q4.6 moved to final phase (LocalStack proof only; real AWS pending credentials) |
@@ -37,11 +37,11 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 
 | ID | Feature | Repo | Status | Feature test that proves it |
 |---|---|---|---|---|
-| Q1.1 | Platform realm use, tenant-id validation, `ServiceTokenProvider` | reconcile-ai | Built, CI pending (local 166/193 green): `TenantServiceTokensTest` (12) | Cache, refresh and typed-failure tests; secrets only from the environment |
-| Q1.2 | `KnowledgeSearchPort`, `EkaKnowledgeClient` (timeouts, breaker) | reconcile-ai | Built, CI pending (local 166/193 green): `EkaKnowledgeClientTest` (15) | Stub contract test from EKA `openapi.json`, every error row |
-| Q1.3 | Query masking, returned-hit screening | reconcile-ai | Built, CI pending (local 166/193 green): `EkaKnowledgeClientTest`, `InvestigationKnowledgeQueryTest` (3) | IBAN masked on the wire; suspect hit dropped, content not logged |
-| Q1.4 | Outcomes `ok`/`empty`/`unavailable`/`rejected`; `KNOWLEDGE_FAIL_CLOSED` | reconcile-ai | Built, CI pending (local 166/193 green): `KnowledgeResultTest` (4), `KnowledgeOutcomeIT` (7), `KnowledgeFailClosedIT` (2) | One test per outcome and per flag value |
-| Q1.5 | Knowledge pre-step on the single-call path, admin document endpoints | reconcile-ai | Built, CI pending (local 166/193 green): pre-step per the ADR (`KnowledgeNeverCitedTest` (4), `KnowledgeArchitectureTest` (3), `KnowledgeOutcomeIT`). Admin document endpoints are **not built, by decision** (procedures are managed in EKA directly) | Roles, audit, cross-tenant 404, no-EKA-chat architecture test. Decision: knowledge is a deterministic pre-step (the service retrieves from EKA, masks, screens, and passes the hits as evidence to the one governed call). No agent tool on the governed path (agent modes are refused while the gateway route is on). Fail-open by default (`KNOWLEDGE_FAIL_CLOSED=false`), outcome recorded, never auto-resolved. ADR: `reconcile-ai/docs/adr/ADR-Q1-knowledge-prestep.md` |
+| Q1.1 | Platform realm use, tenant-id validation, `ServiceTokenProvider` | reconcile-ai | Done, CI green (E-25, `ci` #52; 166/193 at the time): `TenantServiceTokensTest` (12) | Cache, refresh and typed-failure tests; secrets only from the environment |
+| Q1.2 | `KnowledgeSearchPort`, `EkaKnowledgeClient` (timeouts, breaker) | reconcile-ai | Done, CI green (E-25, `ci` #52; 166/193 at the time): `EkaKnowledgeClientTest` (15) | Stub contract test from EKA `openapi.json`, every error row |
+| Q1.3 | Query masking, returned-hit screening | reconcile-ai | Done, CI green (E-25, `ci` #52; 166/193 at the time): `EkaKnowledgeClientTest`, `InvestigationKnowledgeQueryTest` (3) | IBAN masked on the wire; suspect hit dropped, content not logged |
+| Q1.4 | Outcomes `ok`/`empty`/`unavailable`/`rejected`; `KNOWLEDGE_FAIL_CLOSED` | reconcile-ai | Done, CI green (E-25, `ci` #52; 166/193 at the time): `KnowledgeResultTest` (4), `KnowledgeOutcomeIT` (7), `KnowledgeFailClosedIT` (2) | One test per outcome and per flag value |
+| Q1.5 | Knowledge pre-step on the single-call path, admin document endpoints | reconcile-ai | Done, CI green (E-25, `ci` #52; 166/193 at the time): pre-step per the ADR (`KnowledgeNeverCitedTest` (4), `KnowledgeArchitectureTest` (3), `KnowledgeOutcomeIT`). Admin document endpoints are **not built, by decision** (procedures are managed in EKA directly) | Roles, audit, cross-tenant 404, no-EKA-chat architecture test. Decision: knowledge is a deterministic pre-step (the service retrieves from EKA, masks, screens, and passes the hits as evidence to the one governed call). No agent tool on the governed path (agent modes are refused while the gateway route is on). Fail-open by default (`KNOWLEDGE_FAIL_CLOSED=false`), outcome recorded, never auto-resolved. ADR: `reconcile-ai/docs/adr/ADR-Q1-knowledge-prestep.md` |
 | Q1.6 | Compose `core` profile, real EKA tenant A/B isolation | platform | **Done (local run 2026-11-18, E-26)**: `RealEkaIsolationIT` (tag `eka`) 3/3 passed against the EKA `3ae3100` edge and the platform realm; opt-in, excluded from CI. Runbook: `reconcile-ai/docs/proof/q1-6-eka-isolation-runbook.md` | **Blocking, passed:** tenant B got EMPTY on tenant A's exact marker text, 404 on its document id, and the listing did not contain it |
 | Q1.7 | Rate limit under 10 concurrent investigations | platform | **Done (local run 2026-11-18, E-26)**: 10 concurrent lookups for tenant-a all OK; 199 to 380 ms | Result recorded, one run on one laptop, not a capacity claim |
 
@@ -68,7 +68,7 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 
 | ID | Feature | Repo | Status |
 |---|---|---|---|
-| Q3.1 | Schemas, FastAPI skeleton, config validation, CI | rero (new, sibling of reconcile-ai) | **Done, CI green (2026-11-18, E-31)**: Contract C + 7 schemas/25 examples; FastAPI skeleton, fail-fast config, probes, Dockerfile and CI file (not yet run on GitHub). rero: 143 tests green |
+| Q3.1 | Schemas, FastAPI skeleton, config validation, CI | rero (new, sibling of reconcile-ai) | **Done, CI green (2026-11-18, E-31)**: Contract C + 7 schemas/25 examples; FastAPI skeleton, fail-fast config, probes, Dockerfile and CI file (run green). rero: 143 tests green |
 | Q3.2 | Service JWT (platform Keycloak), run-token check, internal read-only API, RLS scope | reconcile-ai, rero | **Done, CI green (2026-11-18, E-31)**: ES256 run token, internal read-only chain, atomic tool budget (V16). `RunTokenIT` (15), `InternalApiReadOnlyTest`, `ReroToolBudgetConcurrencyIT` |
 | Q3.3 | Idempotent run persistence, TTL purge | rero | **Done, CI green (2026-11-18, E-31)**: idempotent runs, canonical hash excludes tokens, no tokens/prompts/payloads stored, TTL purge, restart = FAILED/RESTARTED |
 | Q3.4 | Fixed graph, fake model, atomic tool budget | rero | **Done, CI green (2026-11-18, E-31)**: LangGraph fixed linear graph, fake model, local tool budget and deadline, citation checks |
@@ -80,10 +80,10 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 
 | ID | Feature | Repo | Status | Feature test |
 |---|---|---|---|---|
-| Q4.1 | Console: knowledge state, gateway execution metadata, reconcile screen | reconcile-ai `ui/` | **Built** (uncommitted): knowledge outcome badge with degraded warning, unknown-outcome warning with reconcile form (APPROVER_L2/SRE_ADMIN), gateway-calls table. Limit: no "latest job for a break" endpoint, so only a job started in the session is shown | Karma 24/24 (was 17) |
+| Q4.1 | Console: knowledge state, gateway execution metadata, reconcile screen | reconcile-ai `ui/` | **Built** (uncommitted): knowledge outcome badge with degraded warning, unknown-outcome warning with reconcile form (APPROVER_L2/SRE_ADMIN), gateway-calls table. Limit: no "latest job for a break" endpoint, so only a job started in the session is shown | Karma 29/29 after D1.1.2 (24/24 before, E-33; was 17) |
 | Q4.2 | Compose golden path (Q1 + Q2; RERO optional profile) | platform | **Done local (2026-11-18, E-28)**: `scripts/golden/up.sh` + `golden-path.ps1`; paid (gpt-4o-mini via the gateway). Found and fixed a card-masking gap | Both demos resolved, audit chain valid |
 | Q4.3 | Evaluation report: counts, intervals, failures, limits | reconcile-ai, platform | **Done for the 28-case run (2026-11-18, E-29)**: root cause 27/28 both; route 19/28 integrated vs 24/28 baseline, all five differences cautious. Ablation (E-30, gateway on, knowledge off) returned 24/28 = baseline, so the drop is attributable to the knowledge pre-step on this corpus, not the gateway; next step (relevance threshold) not done; n=28, not significant (exact p = 0.375) | Counts reported, no intervals |
-| Q4.4 | README and architecture diagram, every claim mapped | platform | **Done (2026-11-18)**: 23 claims checked against the register and proof docs; 5 stale statements fixed, 1 unbacked (24 UI specs, no register row) labelled. Claim map: [`docs/proof/q4-4-claim-map-2026-11-18.md`](proof/q4-4-claim-map-2026-11-18.md) | Claim-to-register check passed |
+| Q4.4 | README and architecture diagram, every claim mapped | platform | **Done (2026-11-18)**: 23 claims checked against the register and proof docs; 5 stale statements fixed, 1 unbacked (24 UI specs) labelled, since backed by E-33 (PQ1.1.3). Claim map: [`docs/proof/q4-4-claim-map-2026-11-18.md`](proof/q4-4-claim-map-2026-11-18.md) | Claim-to-register check passed |
 | Q4.5 | Two demos: golden path, deliberate failure | platform | **Done local (2026-11-18, E-28)**: happy path and `-EkaDown` | Both demos passed; not run on a clean-stack CI |
 | Q4.6 | Optional AWS deploy-record-destroy | platform | **Moved to the final phase, pending real AWS credentials (2026-11-18).** Fake-AWS proof exists: reconcile-ai CI job `terraform apply + destroy against LocalStack` green on `ci` #56 (`67c4f14`), plus `terraform fmt/validate/test/tflint/checkov`. Real deploy-record-destroy via `deploy-aws.yml` not run: no AWS account credentials yet, and cloud spend needs approval | Real run with credentials, cost recorded, destroy confirmed |
 
@@ -108,13 +108,13 @@ or blocked on credentials. Paid runs and cloud spend need approval each time. RE
 
 | ID | Item | Repo | Why (ROI) | Needs | Size | Status |
 |---|---|---|---|---|---|---|
-| D1.1.1 | Knowledge relevance filter: add a procedure to the prompt only above a relevance score or when it matches the break category; keep fail-open | reconcile-ai | Fixes the measured route drop (85.7% → 67.9%, E-30); a strong before/after interview story | Free to build; re-measure is a small paid run | M | **Built, green locally (2026-11-18)**: `KnowledgeRelevanceFilter` (score floor + category match), all-dropped = EMPTY/FILTERED_LOW_RELEVANCE; effect on route accuracy NOT yet measured (paid re-run PQ1.2.4) |
+| D1.1.1 | Knowledge relevance filter: add a procedure to the prompt only above a relevance score or when it matches the break category; keep fail-open | reconcile-ai | Fixes the measured route drop (85.7% → 67.9%, E-30); a strong before/after interview story | Free to build; re-measure is a small paid run | M | **Built, green locally (2026-11-18)**: `KnowledgeRelevanceFilter` (score floor + category match), all-dropped = EMPTY/FILTERED_LOW_RELEVANCE; **effect measured in PQ1.2.4 (E-36): partial, route 21/28 (75.0%) in each of 3 runs vs 19/28 unfiltered and 24/28 baseline; 95% interval 56.7% to 87.3%, not significant; the EKA corpus was reseeded (caveat)** |
 | D1.1.2 | "Latest job for a break" endpoint, used by the console | reconcile-ai | Console shows knowledge/gateway panels only for a job started in the session (Q4.1 limit) | None | S | **Built, green locally (2026-11-18)**: `GET /breaks/{id}/investigations/latest`, console loads it; `LatestInvestigationIT` (5), UI 29/29 |
-| D1.1.3 | Trivy image scan fails the build on HIGH/CRITICAL (today report-only) | reconcile-ai | Supply-chain gate expected in BFSI CI | None | S | **Configured (2026-11-18)**: first gated run (PR #19) failed on 32 HIGH/CRITICAL findings; 26 cleared by patch overrides in pom.xml, 4 with no fix inside the Boot 3.5/Spring AI 1.1 lock accepted in `.trivyignore` (expiry 2027-02-28); gate green on main (run 44293523261) |
+| D1.1.3 | Trivy image scan fails the build on HIGH/CRITICAL (today report-only) | reconcile-ai | Supply-chain gate expected in BFSI CI | None | S | **Configured (2026-11-18)**: first gated run (PR #19) failed on 32 HIGH/CRITICAL findings; 26 cleared by patch overrides in pom.xml, 4 with no fix inside the Boot 3.5/Spring AI 1.1 lock accepted in `.trivyignore` (expiry 2027-02-28); gate green on main (run 44293523261); E-40 |
 | D1.1.4 | Idempotency-Key header on state-changing APIs and RFC 7807 problem+json errors | reconcile-ai | API hygiene items listed as not built in `PLATFORM_FACTS.md` | None | M | **Built, green locally (2026-11-18)**: Idempotency-Key filter (V17, `IdempotencyIT` 10) and problem+json (`ProblemJsonIT` 6) |
-| D1.1.5 | Return sensitivity level and time-to-first-token to callers (already stored in the ledger) | ai-gateway | Small change; makes governance visible to consumers | None | S | **Built (2026-11-18)**: `dataSensitivity` on /chat + stream final/error events, `firstTokenMs` on stream final events, additive v1 schema; `ResponseFieldsIT` (5) vs ledger rows; gateway `mvnw verify` green; schema copies synced to platform, rero, reconcile-ai; CI pending |
-| D1.1.6 | Alert-to-report completion check and a failure drill (an accepted alert must end in a sent report) | EKA | Closes a reliability gap in the triage path | None | M | **Built (2026-11-18)**: 3-min investigation cutoff with runbook-only fallback, failure notice, journal + restart recovery, missing recipient = failed; ADR-033; 12 new tests (ops-agent 92 green); `triage_failure_drill.sh` 14/14; Java jobs green; Python lint failed on a pre-existing long line (since 2026-11-14), fixed; CI re-run pending |
-| D1.1.7 | Run recovery after restart for ops-agent | ops-agent | Same safety property the other services already have | None | M | **Built (2026-11-18)**: heartbeat lease, recovery sweep, bounded resubmit (3), OUTCOME_UNKNOWN never redone, dedupe; ADR-0001, V2 migration, `RunRecoveryIT` (6 tests); `mvn verify` 25/25 locally; first CI run failed on a test race in `liveRunIsNotStolen` (clock advanced before the model call), fixed; CI re-run pending |
+| D1.1.5 | Return sensitivity level and time-to-first-token to callers (already stored in the ledger) | ai-gateway | Small change; makes governance visible to consumers | None | S | **Built (2026-11-18)**: `dataSensitivity` on /chat + stream final/error events, `firstTokenMs` on stream final events, additive v1 schema; `ResponseFieldsIT` (5) vs ledger rows; gateway `mvnw verify` green; schema copies synced to platform, rero, reconcile-ai; **CI green (`image` 44294127321, `ci` 44294126736; E-37)** |
+| D1.1.6 | Alert-to-report completion check and a failure drill (an accepted alert must end in a sent report) | EKA | Closes a reliability gap in the triage path | None | M | **Built (2026-11-18)**: 3-min investigation cutoff with runbook-only fallback, failure notice, journal + restart recovery, missing recipient = failed; ADR-033; 12 new tests (ops-agent 92 green); `triage_failure_drill.sh` 14/14; Java jobs green; Python lint failed on a pre-existing long line (since 2026-11-14), fixed; CI green (44296520354); E-38 |
+| D1.1.7 | Run recovery after restart for ops-agent | ops-agent | Same safety property the other services already have | None | M | **Built (2026-11-18)**: heartbeat lease, recovery sweep, bounded resubmit (3), OUTCOME_UNKNOWN never redone, dedupe; ADR-0001, V2 migration, `RunRecoveryIT` (6 tests); `mvn verify` 25/25 locally; first CI run failed on a test race in `liveRunIsNotStolen` (clock advanced before the model call), fixed; CI green (44296513415); E-39 |
 
 ### D1.2: lower priority
 
@@ -143,16 +143,16 @@ Paid runs and cloud spend need approval each time.
 
 | ID | Item | Repo | Needs | Size | Status |
 |---|---|---|---|---|---|
-| PQ1.1.1 | Run `RealGatewayIT` against the spike stack and record it; update E-20 from "doc only" | reconcile-ai, platform | Free, local stack | S | Pending |
-| PQ1.1.2 | Per-tenant gateway credentials tested against a real realm with a second Keycloak client | reconcile-ai | Free, local | S | Pending |
-| PQ1.1.3 | Register row for the 24 UI specs (claim-map row 13); CI links for E-18, E-19, E-21, E-22 | platform | Free | S | Pending |
-| PQ1.1.4 | Refresh register rows still "local only" or "doc only": E-07, E-08, E-11, E-14, E-15, E-20, E-23 | platform | Free | S | Pending |
-| PQ1.1.5 | Fix contradicting docs: Q3.7 "pending" in reconcile-ai and rero guides; tracker "CI pending" for Q1; duplicate 4C/4D README rows; RERO intake listed as planned; stale root `FinalProject/*.md`; EKA tracker header and P10 list; ai-gateway README "planned, not built" | all | Free | M | Pending |
-| PQ1.1.6 | Golden path and EKA-down demos on a clean stack in CI (local runs only so far) | reconcile-ai, platform | Free | M | Pending |
-| PQ1.1.7 | ai-gateway: re-run `verify_guide.sh`; add the Playwright golden path to CI; settle the unverified `PLATFORM_FACTS` items (aggregator security, `STREAM_CAPACITY`, token lifetime) | ai-gateway | Free | S | Pending |
-| PQ1.1.8 | EKA: hand-score the other 36 live answers (only the 8 misses were read) | EKA | Free | S | Pending |
-| PQ1.1.9 | ops-agent: check CI ran all 19 tests; test the malformed-JSON 400 body | ops-agent | Free | S | Pending |
-| PQ1.1.10 | Feature testing guide and README evidence tables for ai-gateway, EKA, ops-agent | ai-gateway, EKA, ops-agent | Free | M | Pending |
+| PQ1.1.1 | Run `RealGatewayIT` against the spike stack and record it; update E-20 from "doc only" | reconcile-ai, platform | Free, local stack | S | **Done (2026-11-18, E-20)**: `RealGatewayIT` 1/1 on the local spike stack, stub provider, cost 0; E-20 moved from doc only to local pass |
+| PQ1.1.2 | Per-tenant gateway credentials tested against a real realm with a second Keycloak client | reconcile-ai | Free, local | S | **Done (2026-11-18, E-34)**: `RealGatewayPerTenantIT` on the real realm with two clients; cross-tenant read denied both ways; local, opt-in |
+| PQ1.1.3 | Register row for the 24 UI specs (claim-map row 13); CI links for E-18, E-19, E-21, E-22 | platform | Free | S | **Done (2026-11-18)**: UI specs E-33 (24/24, then 29/29, CI green); CI links added to E-18 (43785259349), E-19 and E-21 (43853894668), E-22 (44246955091) |
+| PQ1.1.4 | Refresh register rows still "local only" or "doc only": E-07, E-08, E-11, E-14, E-15, E-20, E-23 | platform | Free | S | **Done (2026-11-18)**: E-07, E-08, E-11 now CI green (ai-gateway `ci` 44294126736); E-20 local pass (PQ1.1.1). E-14, E-15 (local proof runs) and E-23 (a rule) have no new proof and stay as they are |
+| PQ1.1.5 | Fix contradicting docs: Q3.7 "pending" in reconcile-ai and rero guides; tracker "CI pending" for Q1; duplicate 4C/4D README rows; RERO intake listed as planned; stale root `FinalProject/*.md`; EKA tracker header and P10 list; ai-gateway README "planned, not built" | all | Free | M | **Done in the repos this task may edit (2026-11-18)**: Q3.7 pending fixed in reconcile-ai and rero guides; Q1 tracker rows set to CI green; duplicate 4C/4D/4E README rows removed; RERO intake shown as built, off by default, cut; stale root `FinalProject/*.md` marked superseded. EKA and ai-gateway doc items left to their own repos |
+| PQ1.1.6 | Golden path and EKA-down demos on a clean stack in CI (local runs only so far) | reconcile-ai, platform | Free | M | **Done locally (2026-11-18, E-35)**: `PlatformGoldenPathIT` and `PlatformEkaDownIT` in the default build, key-free; reconcile-ai verify 211 unit / 250 IT. CI link after the push |
+| PQ1.1.7 | ai-gateway: re-run `verify_guide.sh`; add the Playwright golden path to CI; settle the unverified `PLATFORM_FACTS` items (aggregator security, `STREAM_CAPACITY`, token lifetime) | ai-gateway | Free | S | **Done (2026-11-18, E-43)**: `verify_guide.sh` 64/64; `e2e` CI job green (run 44300507908); `PLATFORM_FACTS` items verified |
+| PQ1.1.8 | EKA: hand-score the other 36 live answers (only the 8 misses were read) | EKA | Free | S | **Done (2026-11-18, E-41)**: all 44 live answers hand-scored, 44/44 correct and grounded; local, one scorer |
+| PQ1.1.9 | ops-agent: check CI ran all 19 tests; test the malformed-JSON 400 body | ops-agent | Free | S | **Done (2026-11-18, E-42)**: malformed JSON gives a clean 400; CI ran 11 unit + 15 IT, all green (run 44298785036) |
+| PQ1.1.10 | Feature testing guide and README evidence tables for ai-gateway, EKA, ops-agent | ai-gateway, EKA, ops-agent | Free | M | **Done (2026-11-18)**: ai-gateway (E-43), EKA (E-41) and ops-agent (E-42) have test evidence tables and guides |
 
 ### PQ1.2: remaining
 
@@ -161,7 +161,7 @@ Paid runs and cloud spend need approval each time.
 | PQ1.2.1 | KEDA overlay on a real cluster (kind + KEDA); only a schema check so far | reconcile-ai | Free, heavier setup | M | Pending |
 | PQ1.2.2 | ops-agent end to end on the gateway demo stack: alert fires and the email arrives | ops-agent, platform | Paid, small | S | Pending, needs approval |
 | PQ1.2.3 | EKA triage agent and web fallback with a live model against the full stack, plus fallback hit rate | EKA | Paid | M | Pending, needs approval |
-| PQ1.2.4 | Re-measure after the D1.1.1 relevance filter (more cases or repeated runs for confidence intervals) | reconcile-ai | Paid | M | Blocked on D1.1.1 |
+| PQ1.2.4 | Re-measure after the D1.1.1 relevance filter (more cases or repeated runs for confidence intervals) | reconcile-ai | Paid | M | **Done (2026-11-18, E-36)**: 3 x 28 runs, route 21/28 (75.0%) each; partial help, not significant, corpus reseeded; spend 0.0145 USD |
 | PQ1.2.5 | EKA deploy workflow (`jq` step) and queue path on LocalStack | EKA | Free, Docker | S | Pending |
 | PQ1.2.6 | Live Bedrock runs and the OpenAI vs Bedrock comparison (reconcile-ai 4D, ai-gateway 11.9, EKA) | reconcile-ai, ai-gateway, EKA | AWS, paid | M | Blocked: AWS credentials |
 | PQ1.2.7 | Real SMTP delivery in all three services | reconcile-ai, ai-gateway, EKA, ops-agent | SMTP credentials | S | Blocked: credentials |
@@ -183,7 +183,7 @@ Paid runs and cloud spend need approval each time.
 | Item | Repo | Status |
 |---|---|---|
 | Register rows for `e15a7e1`, `d0da196`, `c489803` (E-21 to E-23) and ops-agent `4d4aeaa` (E-24) | platform | Done |
-| README / `PLATFORM_FACTS.md` test counts to 168 unit / 193 IT / 24 UI | reconcile-ai | Done (uncommitted) |
+| README / `PLATFORM_FACTS.md` test counts to 168 unit / 193 IT / 24 UI | reconcile-ai | Done; later counts: 197 / 224 / 29 on main (E-31, E-33), 211 / 250 locally with PQ1.1.6 (E-35) |
 | KEDA section in `k8s/README.md` | reconcile-ai | Done (uncommitted) |
 | ai-gateway is 3 commits ahead of `origin/main` (unpushed) | ai-gateway | Open: your push |
 | `D:\Dev\reconcile-ai` is an older second clone with one unpushed commit (`0b04370`) | reconcile-ai | Decide: drop or review; source of truth is the `ReconcileAI_Phase1` checkout |
