@@ -19,7 +19,7 @@ Status values: **Done** (evidence recorded) · **Built, untested** (code exists,
 | Q1 | reconcile-ai uses tenant-isolated EKA knowledge safely | Q1.1–Q1.5 built (CI pending); **Q1.6 and Q1.7 Done (local run 2026-11-18, E-26)** |
 | Q2 | reconcile-ai model path through ai-gateway | Done (E-17 to E-23; live provider run E-27) |
 | Q3 | RERO experiment, keep or cut | Deferred until after Q4 (platform integration first); rule frozen at `c489803` |
-| Q4 | Compose demo, evaluation, docs | **In progress**: Q4.1 built; Q4.2, Q4.3, Q4.5 done locally (E-28, E-29); Q4.4 in progress; Q4.6 optional |
+| Q4 | Compose demo, evaluation, docs | **Done except optional Q4.6**: Q4.1 built; Q4.2, Q4.3, Q4.5 done locally (E-28, E-29); Q4.4 done (claim map); Q4.6 optional |
 
 ## Q0: establish the truth
 
@@ -83,7 +83,7 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 | Q4.1 | Console: knowledge state, gateway execution metadata, reconcile screen | reconcile-ai `ui/` | **Built** (uncommitted): knowledge outcome badge with degraded warning, unknown-outcome warning with reconcile form (APPROVER_L2/SRE_ADMIN), gateway-calls table. Limit: no "latest job for a break" endpoint, so only a job started in the session is shown | Karma 24/24 (was 17) |
 | Q4.2 | Compose golden path (Q1 + Q2; RERO optional profile) | platform | **Done local (2026-11-18, E-28)**: `scripts/golden/up.sh` + `golden-path.ps1`; paid (gpt-4o-mini via the gateway). Found and fixed a card-masking gap | Both demos resolved, audit chain valid |
 | Q4.3 | Evaluation report: counts, intervals, failures, limits | reconcile-ai, platform | **Done for the 28-case run (2026-11-18, E-29)**: root cause 27/28 both; route 19/28 integrated vs 24/28 baseline, all five differences cautious. Cause not separated (an ablation needs a new paid-run approval); n=28, not significant | Counts reported, no intervals |
-| Q4.4 | README and architecture diagram, every claim mapped | platform | **In progress**: reconcile-ai README has the measured paragraph and Mermaid diagram; platform README has the golden-path section; claim-to-register check not done | Claim-to-register check |
+| Q4.4 | README and architecture diagram, every claim mapped | platform | **Done (2026-11-18)**: 23 claims checked against the register and proof docs; 5 stale statements fixed, 1 unbacked (24 UI specs, no register row) labelled. Claim map: [`docs/proof/q4-4-claim-map-2026-11-18.md`](proof/q4-4-claim-map-2026-11-18.md) | Claim-to-register check passed |
 | Q4.5 | Two demos: golden path, deliberate failure | platform | **Done local (2026-11-18, E-28)**: happy path and `-EkaDown` | Both demos passed; not run on a clean-stack CI |
 | Q4.6 | Optional AWS deploy-record-destroy | platform | Optional | Needs credentials and cost approval |
 
