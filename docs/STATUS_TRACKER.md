@@ -108,10 +108,10 @@ or blocked on credentials. Paid runs and cloud spend need approval each time. RE
 
 | ID | Item | Repo | Why (ROI) | Needs | Size | Status |
 |---|---|---|---|---|---|---|
-| D1.1.1 | Knowledge relevance filter: add a procedure to the prompt only above a relevance score or when it matches the break category; keep fail-open | reconcile-ai | Fixes the measured route drop (85.7% → 67.9%, E-30); a strong before/after interview story | Free to build; re-measure is a small paid run | M | Pending |
-| D1.1.2 | "Latest job for a break" endpoint, used by the console | reconcile-ai | Console shows knowledge/gateway panels only for a job started in the session (Q4.1 limit) | None | S | Pending |
-| D1.1.3 | Trivy image scan fails the build on HIGH/CRITICAL (today report-only) | reconcile-ai | Supply-chain gate expected in BFSI CI | None | S | Pending |
-| D1.1.4 | Idempotency-Key header on state-changing APIs and RFC 7807 problem+json errors | reconcile-ai | API hygiene items listed as not built in `PLATFORM_FACTS.md` | None | M | Pending |
+| D1.1.1 | Knowledge relevance filter: add a procedure to the prompt only above a relevance score or when it matches the break category; keep fail-open | reconcile-ai | Fixes the measured route drop (85.7% → 67.9%, E-30); a strong before/after interview story | Free to build; re-measure is a small paid run | M | **Built, green locally (2026-11-18)**: `KnowledgeRelevanceFilter` (score floor + category match), all-dropped = EMPTY/FILTERED_LOW_RELEVANCE; effect on route accuracy NOT yet measured (paid re-run PQ1.2.4) |
+| D1.1.2 | "Latest job for a break" endpoint, used by the console | reconcile-ai | Console shows knowledge/gateway panels only for a job started in the session (Q4.1 limit) | None | S | **Built, green locally (2026-11-18)**: `GET /breaks/{id}/investigations/latest`, console loads it; `LatestInvestigationIT` (5), UI 29/29 |
+| D1.1.3 | Trivy image scan fails the build on HIGH/CRITICAL (today report-only) | reconcile-ai | Supply-chain gate expected in BFSI CI | None | S | **Configured (2026-11-18)**: gate on HIGH/CRITICAL with fix available; first gated CI run pending |
+| D1.1.4 | Idempotency-Key header on state-changing APIs and RFC 7807 problem+json errors | reconcile-ai | API hygiene items listed as not built in `PLATFORM_FACTS.md` | None | M | **Built, green locally (2026-11-18)**: Idempotency-Key filter (V17, `IdempotencyIT` 10) and problem+json (`ProblemJsonIT` 6) |
 | D1.1.5 | Return sensitivity level and time-to-first-token to callers (already stored in the ledger) | ai-gateway | Small change; makes governance visible to consumers | None | S | Pending |
 | D1.1.6 | Alert-to-report completion check and a failure drill (an accepted alert must end in a sent report) | EKA | Closes a reliability gap in the triage path | None | M | Pending |
 | D1.1.7 | Run recovery after restart for ops-agent | ops-agent | Same safety property the other services already have | None | M | Pending |
