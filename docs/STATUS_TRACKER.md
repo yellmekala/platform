@@ -98,6 +98,78 @@ calling. The plan keeps it separate ("no merge of the two incident agents").
 | Webhook intake, read-only tools, audit, guardrails, email (`4d4aeaa`) | Done (E-24); scripted-model tests, one fixture live run in ops-agent `docs/evidence/live-triage.md` |
 | End-to-end run against the gateway demo stack (alert fires, email arrives) | Not recorded; a live model call needs paid-run approval |
 
+## Phase D: implementation backlog (added 2026-11-18)
+
+Pending implementation work found in the cross-repo review on 2026-11-18. Feature-testing items are tracked separately.
+**D1.1** = higher priority (best value for the cost, no cloud credentials needed). **D1.2** = lower priority, larger,
+or blocked on credentials. Paid runs and cloud spend need approval each time. RERO is cut (E-32) and gets no further work.
+
+### D1.1: high priority
+
+| ID | Item | Repo | Why (ROI) | Needs | Size | Status |
+|---|---|---|---|---|---|---|
+| D1.1.1 | Knowledge relevance filter: add a procedure to the prompt only above a relevance score or when it matches the break category; keep fail-open | reconcile-ai | Fixes the measured route drop (85.7% → 67.9%, E-30); a strong before/after interview story | Free to build; re-measure is a small paid run | M | Pending |
+| D1.1.2 | "Latest job for a break" endpoint, used by the console | reconcile-ai | Console shows knowledge/gateway panels only for a job started in the session (Q4.1 limit) | None | S | Pending |
+| D1.1.3 | Trivy image scan fails the build on HIGH/CRITICAL (today report-only) | reconcile-ai | Supply-chain gate expected in BFSI CI | None | S | Pending |
+| D1.1.4 | Idempotency-Key header on state-changing APIs and RFC 7807 problem+json errors | reconcile-ai | API hygiene items listed as not built in `PLATFORM_FACTS.md` | None | M | Pending |
+| D1.1.5 | Return sensitivity level and time-to-first-token to callers (already stored in the ledger) | ai-gateway | Small change; makes governance visible to consumers | None | S | Pending |
+| D1.1.6 | Alert-to-report completion check and a failure drill (an accepted alert must end in a sent report) | EKA | Closes a reliability gap in the triage path | None | M | Pending |
+| D1.1.7 | Run recovery after restart for ops-agent | ops-agent | Same safety property the other services already have | None | M | Pending |
+
+### D1.2: lower priority
+
+| ID | Item | Repo | Needs | Size | Status |
+|---|---|---|---|---|---|
+| D1.2.1 | Caffeine L1 cache in front of the Redis semantic cache | reconcile-ai | None | M | Pending |
+| D1.2.2 | Expose read-only tools over MCP (token-based tenant design first) | reconcile-ai | None | L | Pending |
+| D1.2.3 | `SECURITY_AUDITOR` read endpoint and identity-provider login for the console | ai-gateway | None | M | Pending |
+| D1.2.4 | Evaluation depth: drift alerts, human review of high-risk prompts, frozen baseline | ai-gateway | None | L | Pending |
+| D1.2.5 | Reranking on by default, after a larger evaluation set | EKA | None | M | Pending |
+| D1.2.6 | Hosted identity provider (Entra ID or similar) beside Keycloak | EKA | IdP account | M | Pending |
+| D1.2.7 | JWT and tenant model for ops-agent | ops-agent | None | M | Pending |
+| D1.2.8 | Q4.6 AWS deploy-record-destroy (see Final phase) | platform, reconcile-ai | AWS credentials, spend approval | L | Blocked: credentials |
+| D1.2.9 | ai-gateway Terraform apply and GitHub OIDC; EKA Terraform gaps (ops-agent on ECS, WAF, CI deploy role) | ai-gateway, EKA | AWS credentials | L | Blocked: credentials |
+| D1.2.10 | Embedding fine-tune on SageMaker, only with a real corpus and an evaluation harness | ai-gateway, EKA | AWS + corpus | L | Blocked: credentials, corpus |
+| D1.2.11 | Real SMTP delivery configuration | ops-agent, EKA, reconcile-ai | SMTP credentials | S | Blocked: credentials |
+
+## Phase Q: feature-testing backlog (added 2026-11-18)
+
+Pending tests, runs and evidence work from the 2026-11-18 cross-repo review. Implementation work is tracked in Phase D.
+IDs use the prefix `PQ` because Q1.1 to Q1.7 already name the EKA knowledge stage above.
+**PQ1.1** = high priority (best value for the cost, mostly free). **PQ1.2** = the rest (paid, needs credentials, or low value).
+Paid runs and cloud spend need approval each time.
+
+### PQ1.1: high priority
+
+| ID | Item | Repo | Needs | Size | Status |
+|---|---|---|---|---|---|
+| PQ1.1.1 | Run `RealGatewayIT` against the spike stack and record it; update E-20 from "doc only" | reconcile-ai, platform | Free, local stack | S | Pending |
+| PQ1.1.2 | Per-tenant gateway credentials tested against a real realm with a second Keycloak client | reconcile-ai | Free, local | S | Pending |
+| PQ1.1.3 | Register row for the 24 UI specs (claim-map row 13); CI links for E-18, E-19, E-21, E-22 | platform | Free | S | Pending |
+| PQ1.1.4 | Refresh register rows still "local only" or "doc only": E-07, E-08, E-11, E-14, E-15, E-20, E-23 | platform | Free | S | Pending |
+| PQ1.1.5 | Fix contradicting docs: Q3.7 "pending" in reconcile-ai and rero guides; tracker "CI pending" for Q1; duplicate 4C/4D README rows; RERO intake listed as planned; stale root `FinalProject/*.md`; EKA tracker header and P10 list; ai-gateway README "planned, not built" | all | Free | M | Pending |
+| PQ1.1.6 | Golden path and EKA-down demos on a clean stack in CI (local runs only so far) | reconcile-ai, platform | Free | M | Pending |
+| PQ1.1.7 | ai-gateway: re-run `verify_guide.sh`; add the Playwright golden path to CI; settle the unverified `PLATFORM_FACTS` items (aggregator security, `STREAM_CAPACITY`, token lifetime) | ai-gateway | Free | S | Pending |
+| PQ1.1.8 | EKA: hand-score the other 36 live answers (only the 8 misses were read) | EKA | Free | S | Pending |
+| PQ1.1.9 | ops-agent: check CI ran all 19 tests; test the malformed-JSON 400 body | ops-agent | Free | S | Pending |
+| PQ1.1.10 | Feature testing guide and README evidence tables for ai-gateway, EKA, ops-agent | ai-gateway, EKA, ops-agent | Free | M | Pending |
+
+### PQ1.2: remaining
+
+| ID | Item | Repo | Needs | Size | Status |
+|---|---|---|---|---|---|
+| PQ1.2.1 | KEDA overlay on a real cluster (kind + KEDA); only a schema check so far | reconcile-ai | Free, heavier setup | M | Pending |
+| PQ1.2.2 | ops-agent end to end on the gateway demo stack: alert fires and the email arrives | ops-agent, platform | Paid, small | S | Pending, needs approval |
+| PQ1.2.3 | EKA triage agent and web fallback with a live model against the full stack, plus fallback hit rate | EKA | Paid | M | Pending, needs approval |
+| PQ1.2.4 | Re-measure after the D1.1.1 relevance filter (more cases or repeated runs for confidence intervals) | reconcile-ai | Paid | M | Blocked on D1.1.1 |
+| PQ1.2.5 | EKA deploy workflow (`jq` step) and queue path on LocalStack | EKA | Free, Docker | S | Pending |
+| PQ1.2.6 | Live Bedrock runs and the OpenAI vs Bedrock comparison (reconcile-ai 4D, ai-gateway 11.9, EKA) | reconcile-ai, ai-gateway, EKA | AWS, paid | M | Blocked: AWS credentials |
+| PQ1.2.7 | Real SMTP delivery in all three services | reconcile-ai, ai-gateway, EKA, ops-agent | SMTP credentials | S | Blocked: credentials |
+| PQ1.2.8 | Real AWS runs: Q4.6 deploy-record-destroy, S3 export, `terraform apply`, log shipping | all | AWS credentials | L | Blocked: credentials |
+| PQ1.2.9 | TDD §9 open items 4 and 5 and V-6/V-8 (gateway `tenant_id` over 64 characters, similar-break tool fields, default tuning) | platform | Free | S | Pending |
+| PQ1.2.10 | Record run URLs for E-12 and E-25 (screenshots only so far) | platform | Free | S | Pending |
+| PQ1.2.11 | Extend evidence tables and guides to reconcile-ai Phase 1 to 5 features (see Final phase) | reconcile-ai | Free | M | Pending |
+
 ## Final phase
 
 | Item | Repo | Status |
