@@ -120,17 +120,18 @@ or blocked on credentials. Paid runs and cloud spend need approval each time. RE
 
 | ID | Item | Repo | Needs | Size | Status |
 |---|---|---|---|---|---|
-| D1.2.1 | Caffeine L1 cache in front of the Redis semantic cache | reconcile-ai | None | M | Pending |
-| D1.2.2 | Expose read-only tools over MCP (token-based tenant design first) | reconcile-ai | None | L | Pending |
-| D1.2.3 | `SECURITY_AUDITOR` read endpoint and identity-provider login for the console | ai-gateway | None | M | Pending |
-| D1.2.4 | Evaluation depth: drift alerts, human review of high-risk prompts, frozen baseline | ai-gateway | None | L | Pending |
-| D1.2.5 | Reranking on by default, after a larger evaluation set | EKA | None | M | Pending |
-| D1.2.6 | Hosted identity provider (Entra ID or similar) beside Keycloak | EKA | IdP account | M | Pending |
-| D1.2.7 | JWT and tenant model for ops-agent | ops-agent | None | M | Pending |
-| D1.2.8 | Q4.6 AWS deploy-record-destroy (see Final phase) | platform, reconcile-ai | AWS credentials, spend approval | L | Blocked: credentials |
-| D1.2.9 | ai-gateway Terraform apply and GitHub OIDC; EKA Terraform gaps (ops-agent on ECS, WAF, CI deploy role) | ai-gateway, EKA | AWS credentials | L | Blocked: credentials |
-| D1.2.10 | Embedding fine-tune on SageMaker, only with a real corpus and an evaluation harness | ai-gateway, EKA | AWS + corpus | L | Blocked: credentials, corpus |
-| D1.2.11 | Real SMTP delivery configuration | ops-agent, EKA, reconcile-ai | SMTP credentials | S | Blocked: credentials |
+| D1.2.1 | Caffeine L1 cache in front of the Redis semantic cache | reconcile-ai | None | M | **Built locally (2026-11-18)**: `TieredSemanticCache` (Caffeine L1, off by default, tenant-scoped keys, never outlives Redis), tier metric; `TieredSemanticCacheIT` 8/8 on real Redis; L1 p50 0.16 ms vs Redis 6.2 ms (one laptop); CI pending |
+| D1.2.2 | Expose read-only tools over MCP (token-based tenant design first) | reconcile-ai | None | L | **Built locally (2026-11-18)**: ADR first; Spring AI MCP server WebMVC stateless, off by default; 4 read tools; tenant from JWT only; roles analyst/approvers; per-tenant rate limit; audit without arguments; Origin allow-list; `McpReadOnlyServerIT` 6/6. CVE-2026-35568 applies when enabled (mitigated by token + Origin check, not fixed); json-schema-validator moved to 2.0.0; CI/Trivy pending |
+| D1.2.3 | `SECURITY_AUDITOR` read endpoint and identity-provider login for the console | ai-gateway | None | M | **Built locally (2026-11-18)**: SECURITY_AUDITOR read-only /api/v1/audit/* (tenant-scoped, 31-day/500-row caps, no request text); console OIDC+PKCE login beside token paste; `AuditorAccessIT` 5, `ConsoleOidcLoginIT` 3 on real Keycloak 26.3 (Testcontainers), Playwright 3 specs; realm partial-import file to apply to the platform realm; CI pending |
+| D1.2.4 | Evaluation depth: drift alerts, human review of high-risk prompts, frozen baseline | ai-gateway | None | L | **Built locally (2026-11-18)**: review queue (V13, no prompt text, RISK_REVIEWER, no self-review, `ReviewQueueIT` 5); drift job vs frozen baseline + metrics + `GatewayEvalDrift`/`Stale` alerts (promtool), `EvalDriftIT` 3; baseline pinned by checksum; stub only (real-model baseline needs a paid run); full verify 482 unit / 386 IT green; CI pending |
+| D1.2.5 | Reranking on by default, after a larger evaluation set | EKA | None | M | **Evaluated, default stays OFF (2026-11-18)**: eval set 44→96 answerable (+24 unanswerable); rerank improves MRR 0.967→0.995 (paired +0.028, CI +0.005..+0.054) but p95 1526 ms fails the pre-set 500 ms limit; ADR-032 updated; rerank score now returned; local only, CI pending |
+| D1.2.6 | Hosted identity provider (Entra ID or similar) beside Keycloak | EKA | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
+| D1.2.7 | JWT and tenant model for ops-agent | ops-agent | None | M | **Built locally (2026-11-18)**: ADR-0002, resource server (audience `ops-agent`, required `tenant_id`), roles OPS_ALERT_SENDER / OPS_RUN_VIEWER, tenant-scoped reads (404 cross-tenant), V3 tenant column, dedupe per tenant, legacy shared-token webhook behind config; 34 tests green locally; not yet against real Keycloak (platform realm needs an ops-agent client); CI pending |
+| D1.2.8 | Q4.6 AWS deploy-record-destroy (see Final phase) | platform, reconcile-ai | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
+| D1.2.9 | ai-gateway Terraform apply and GitHub OIDC; EKA Terraform gaps (ops-agent on ECS, WAF, CI deploy role) | ai-gateway, EKA | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
+| D1.2.10 | Embedding fine-tune on SageMaker, only with a real corpus and an evaluation harness | ai-gateway, EKA | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
+| D1.2.11 | Real SMTP delivery configuration | ops-agent, EKA, reconcile-ai | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
+| D1.2.12 | Break-specific knowledge query: build the EKA query from the break's own fields (category hint, sources, variance) instead of one generic query, so the relevance filter can separate breaks (follow-up to PQ1.2.4, E-36) | reconcile-ai | None to build; re-measure is a small paid run | M | **Built + measured (2026-11-18)**: `BreakKnowledgeQuery` default on; paid re-measure 2 x 28: route 23/28 and 22/28 (vs PQ1.2.4 21/28, baseline 24/28); Wilson CIs include baseline, not significant; min-score 0.61 (midpoint rule) dropped nothing, category match dropped 33/75; MIS-001..003 still lost (no category words); spend 0.0094 USD (ledger); CI pending |
 
 ## Phase Q: feature-testing backlog (added 2026-11-18)
 
@@ -159,13 +160,13 @@ Paid runs and cloud spend need approval each time.
 | ID | Item | Repo | Needs | Size | Status |
 |---|---|---|---|---|---|
 | PQ1.2.1 | KEDA overlay on a real cluster (kind + KEDA); only a schema check so far | reconcile-ai | Free, heavier setup | M | Pending |
-| PQ1.2.2 | ops-agent end to end on the gateway demo stack: alert fires and the email arrives | ops-agent, platform | Paid, small | S | Pending, needs approval |
-| PQ1.2.3 | EKA triage agent and web fallback with a live model against the full stack, plus fallback hit rate | EKA | Paid | M | Pending, needs approval |
+| PQ1.2.2 | ops-agent end to end on the gateway demo stack: alert fires and the email arrives | ops-agent, platform | Paid, small | S | **Done (2026-11-18)**: 3 live alerts (2 via real Alertmanager), gpt-4o-mini, 13/13 tool calls OK, 3 emails in Mailpit, duplicate delivery DUPLICATE; ~0.0025 USD from token counts. ops-agent calls OpenAI directly (gateway has no tool-calling passthrough), so no gateway ledger rows; JWT path not exercised (no realm client) |
+| PQ1.2.3 | EKA triage agent and web fallback with a live model against the full stack, plus fallback hit rate | EKA | Paid | M | **Done (2026-11-18)**: 4 live alerts → 4 reports in Mailpit (10–16 s), 19 tool calls audited; report quality mixed (1 fully right, 2 wrong cause; edge/Keycloak absent). Web fallback at default gate 0.50: triggered 0/6 page-answerable (cosine of off-topic questions 0.55–0.67); at 0.72 (tuned post hoc) 4/6 answered; never triggered for corpus questions; 4/4 unanswerable refused. Spend 0.00755 USD. Found: `.env` admin key hash ≠ monitoring/secrets/admin_key |
 | PQ1.2.4 | Re-measure after the D1.1.1 relevance filter (more cases or repeated runs for confidence intervals) | reconcile-ai | Paid | M | **Done (2026-11-18, E-36)**: 3 x 28 runs, route 21/28 (75.0%) each; partial help, not significant, corpus reseeded; spend 0.0145 USD |
 | PQ1.2.5 | EKA deploy workflow (`jq` step) and queue path on LocalStack | EKA | Free, Docker | S | Pending |
-| PQ1.2.6 | Live Bedrock runs and the OpenAI vs Bedrock comparison (reconcile-ai 4D, ai-gateway 11.9, EKA) | reconcile-ai, ai-gateway, EKA | AWS, paid | M | Blocked: AWS credentials |
-| PQ1.2.7 | Real SMTP delivery in all three services | reconcile-ai, ai-gateway, EKA, ops-agent | SMTP credentials | S | Blocked: credentials |
-| PQ1.2.8 | Real AWS runs: Q4.6 deploy-record-destroy, S3 export, `terraform apply`, log shipping | all | AWS credentials | L | Blocked: credentials |
+| PQ1.2.6 | Live Bedrock runs and the OpenAI vs Bedrock comparison (reconcile-ai 4D, ai-gateway 11.9, EKA) | reconcile-ai, ai-gateway, EKA | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
+| PQ1.2.7 | Real SMTP delivery in all three services | reconcile-ai, ai-gateway, EKA, ops-agent | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
+| PQ1.2.8 | Real AWS runs: Q4.6 deploy-record-destroy, S3 export, `terraform apply`, log shipping | all | Needs real keys or accounts | — | **Moved to final phase (2026-11-18)** |
 | PQ1.2.9 | TDD §9 open items 4 and 5 and V-6/V-8 (gateway `tenant_id` over 64 characters, similar-break tool fields, default tuning) | platform | Free | S | Pending |
 | PQ1.2.10 | Record run URLs for E-12 and E-25 (screenshots only so far) | platform | Free | S | Pending |
 | PQ1.2.11 | Extend evidence tables and guides to reconcile-ai Phase 1 to 5 features (see Final phase) | reconcile-ai | Free | M | Pending |
@@ -177,6 +178,14 @@ Paid runs and cloud spend need approval each time.
 | Extend README "Test evidence" tables and `FEATURE_TESTING_GUIDE.md` to all features in all repos (reconcile-ai Phase 1-5 features, ai-gateway, EKA, ops-agent, rero), each with test method, result and register link | all | Pending (reconcile-ai, rero and platform cover the 2026-11-16 to 2026-11-18 features, first draft 2026-11-18) |
 | Q4.6 AWS deploy-record-destroy | platform, reconcile-ai | Pending real AWS credentials (LocalStack proof only); cloud spend needs approval |
 | Q3.7 RERO keep/cut evaluation | reconcile-ai, rero | Done (CUT, E-32); README rows and all three guides updated |
+| D1.2.6: Hosted identity provider (Entra ID or similar) beside Keycloak | EKA | Pending real keys or accounts (moved 2026-11-18) |
+| D1.2.8: Q4.6 AWS deploy-record-destroy (see Final phase) | platform, reconcile-ai | Pending real keys or accounts (moved 2026-11-18) |
+| D1.2.9: ai-gateway Terraform apply and GitHub OIDC; EKA Terraform gaps (ops-agent on ECS, WAF, CI deploy role) | ai-gateway, EKA | Pending real keys or accounts (moved 2026-11-18) |
+| D1.2.10: Embedding fine-tune on SageMaker, only with a real corpus and an evaluation harness | ai-gateway, EKA | Pending real keys or accounts (moved 2026-11-18) |
+| D1.2.11: Real SMTP delivery configuration | ops-agent, EKA, reconcile-ai | Pending real keys or accounts (moved 2026-11-18) |
+| PQ1.2.6: Live Bedrock runs and the OpenAI vs Bedrock comparison (reconcile-ai 4D, ai-gateway 11.9, EKA) | reconcile-ai, ai-gateway, EKA | Pending real keys or accounts (moved 2026-11-18) |
+| PQ1.2.7: Real SMTP delivery in all three services | reconcile-ai, ai-gateway, EKA, ops-agent | Pending real keys or accounts (moved 2026-11-18) |
+| PQ1.2.8: Real AWS runs: Q4.6 deploy-record-destroy, S3 export, `terraform apply`, log shipping | all | Pending real keys or accounts (moved 2026-11-18) |
 
 ## Housekeeping
 
