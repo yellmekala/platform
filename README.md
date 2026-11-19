@@ -30,7 +30,7 @@ RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 
 ## Done: D1.3.1 gateway tool calling
 
-ai-gateway forwards tool definitions and returns tool calls, and never executes a tool. ops-agent routes every model step through the gateway (ledger, budget, routing, injection guard) in `gateway` mode, now the default, and keeps executing its own read-only, audited tools; it holds no OpenAI key. Done locally on 2026-11-19 (local; CI run id pending push). Evidence: E-48 to E-52 in `evidence/EVIDENCE_REGISTER.md`. A live gpt-4o-mini run cost USD 0.000392.
+ai-gateway forwards tool definitions and returns tool calls, and never executes a tool. ops-agent routes every model step through the gateway (ledger, budget, routing, injection guard) in `gateway` mode, now the default, and keeps executing its own read-only, audited tools; it holds no OpenAI key. Done locally on 2026-11-19 (CI green on ai-gateway, ops-agent and platform, 2026-11-19). Evidence: E-48 to E-52 in `evidence/EVIDENCE_REGISTER.md`. A live gpt-4o-mini run cost USD 0.000392.
 
 - Contract: [`contracts/gateway/tool-calling.v1.md`](contracts/gateway/tool-calling.v1.md)
 - Proof, gateway: `docs/proof/d1-3-1-tool-calling-e2e-2026-11-19.md` in ai-gateway
@@ -111,3 +111,7 @@ Cross-repo view of what was tested on 2026-11-16 to 2026-11-18. Each feature has
 
 Limits: live rows are one run on one laptop with synthetic cases (n = 28), not benchmarks. Guide, including how to read
 the register: [docs/testing/FEATURE_TESTING_GUIDE.md](docs/testing/FEATURE_TESTING_GUIDE.md).
+
+## License and AI use
+
+No open-source license is granted: all rights reserved. Use of this repository for AI or ML training, AI-based analysis or reproduction, or inclusion in datasets is not permitted without written permission: see [AI_USE_POLICY.md](AI_USE_POLICY.md).
