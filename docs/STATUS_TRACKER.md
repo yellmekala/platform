@@ -96,7 +96,7 @@ separate ("no merge of the two incident agents").
 | Item | Status |
 |---|---|
 | Webhook intake, read-only tools, audit, guardrails, email (`4d4aeaa`) | Done (E-24); scripted-model tests, one fixture live run in ops-agent `docs/evidence/live-triage.md` |
-| End-to-end run against the gateway demo stack (alert fires, email arrives) | Done through the gateway (D1.3.1, local 2026-11-19; local; CI run id pending push): stub e2e and one live gpt-4o-mini run, E-50, E-51 |
+| End-to-end run against the gateway demo stack (alert fires, email arrives) | Done through the gateway (D1.3.1, local 2026-11-19; CI green: ai-gateway 2694b5b, CI 44439544943 + 44439544776 green; ops-agent 76535a3, CI 44439481155; main 402978e (PR #3) CI 44440393517 green; platform e612079, CI 44439437525 green): stub e2e and one live gpt-4o-mini run, E-50, E-51 |
 | Gateway mode (`GatewayChatModel`, default), ADR-0003, NetworkPolicy template | Done (D1.3.1.6 to D1.3.1.8, E-49); 26 unit / 28 IT green |
 
 ## Phase D: implementation backlog (added 2026-11-18)
@@ -138,9 +138,9 @@ or blocked on credentials. Paid runs and cloud spend need approval each time. RE
 
 | ID | Item | Repo | Why | Needs | Size | Status |
 |---|---|---|---|---|---|---|
-| D1.3.1 | Tool-calling passthrough in the gateway: `tools` / `toolCalls` / `TOOL` role on `/chat`, OpenAI and Bedrock mapping, stub scripted tool calls, per-client tool allow-list, injection guard and masking on tool results, ledger stores tool names and counts only, per-run step and token limits (`X-Agent-Run-Id`); ADR. Then ops-agent `GatewayChatModel` with gateway mode as default, OpenAI key only on the gateway, egress blocked, build test against a direct provider URL | ai-gateway (major), ops-agent (adapter) | Removes the ops-agent bypass: every agent step goes through ledger, budget, routing and guards | Free with the stub provider; one live check about 0.003 USD needs approval | L | **Done (local, 2026-11-19; local; CI run id pending push)**: sub-items below. Open items listed under the sub-items |
+| D1.3.1 | Tool-calling passthrough in the gateway: `tools` / `toolCalls` / `TOOL` role on `/chat`, OpenAI and Bedrock mapping, stub scripted tool calls, per-client tool allow-list, injection guard and masking on tool results, ledger stores tool names and counts only, per-run step and token limits (`X-Agent-Run-Id`); ADR. Then ops-agent `GatewayChatModel` with gateway mode as default, OpenAI key only on the gateway, egress blocked, build test against a direct provider URL | ai-gateway (major), ops-agent (adapter) | Removes the ops-agent bypass: every agent step goes through ledger, budget, routing and guards | Free with the stub provider; one live check about 0.003 USD needs approval | L | **Done (local, 2026-11-19; CI green: ai-gateway 2694b5b, CI 44439544943 + 44439544776 green; ops-agent 76535a3, CI 44439481155; main 402978e (PR #3) CI 44440393517 green; platform e612079, CI 44439437525 green)**: sub-items below. Open items listed under the sub-items |
 
-D1.3.1 sub-items (per `docs/IMPLEMENTATION_PLAN.md` section 7.1; all local, 2026-11-19; local; CI run id pending push):
+D1.3.1 sub-items (per `docs/IMPLEMENTATION_PLAN.md` section 7.1; all local, 2026-11-19; CI green: ai-gateway 2694b5b, CI 44439544943 + 44439544776 green; ops-agent 76535a3, CI 44439481155; main 402978e (PR #3) CI 44440393517 green; platform e612079, CI 44439437525 green):
 
 | ID | Item | Status | Evidence |
 |---|---|---|---|
