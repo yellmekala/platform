@@ -1,0 +1,10 @@
+title = "platform gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake JWTs used as contract examples (not real credentials)"
+paths = [
+  '''contracts/rero/examples/.*\.json$''',
+]
