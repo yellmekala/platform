@@ -49,6 +49,7 @@ jobs:
           KC_ADMIN_PASSWORD: ci-placeholder
           KC_SVC_TENANT_A_SECRET: ci-placeholder
           KC_SVC_TENANT_B_SECRET: ci-placeholder
+          KC_OPS_AGENT_GATEWAY_SECRET: ci-placeholder
         run: |
           set -e
           docker compose -f compose/compose.yaml config --quiet && echo "ok compose/compose.yaml"

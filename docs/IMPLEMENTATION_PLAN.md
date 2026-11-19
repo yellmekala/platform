@@ -132,6 +132,25 @@ Start only if the Q2 review approves it and the committed rule exists.
 | Q4.5 | Two short demos. | Golden path plus deliberate failure: EKA unavailable or gateway unknown outcome/sensitivity block. |
 | Q4.6 | Optional cloud session. | Only after local proof; deploy, record evidence, and destroy resources. |
 
+### 7.1 D1.3.1 — gateway tool calling and ops-agent routing (in progress, 2026-11-19)
+
+Closes the ops-agent bypass: every agent model step goes through the gateway (ledger, budget, routing, guards). Contract: `contracts/gateway/tool-calling.v1.md`. Design: `docs/TDD.md` §1.2 and §10. Tracker row: D1.3.1.
+
+| Step | Work | Done when |
+|---|---|---|
+| D1.3.1.1 | ADR in ai-gateway (passthrough, no execution; rejected: raw OpenAI-compatible passthrough, agent loop in the gateway). | ADR merged before code. |
+| D1.3.1.2 | Gateway core and API: `tools`, `toolCalls`, `TOOL` role, `TaskClass.AGENT_TOOL_STEP`, validation (`INVALID_TOOLS`), `finishReason`, streaming rejects `tools`. | Contract examples validate; 400 cases covered. |
+| D1.3.1.3 | Providers: OpenAI and Bedrock (Converse `toolConfig`) mapping; stub scripted tool calls; routing to tool-capable models (`422 TOOLS_NOT_SUPPORTED`). | Stub scripts a multi-step run; mapping unit tests for both providers. |
+| D1.3.1.4 | Governance: per-client tool allow-list (`403`), injection guard and masking on `TOOL` results, cache bypass, `X-Agent-Run-Id` limits (12 steps, 40 000 tokens, `429`), ledger `agent_run_id` with tool names and counts only. | ITs for each rule; `PayloadLeakageIT` shows no arguments or results in ledger, logs, metrics or traces. |
+| D1.3.1.5 | Gateway tests: contract schema, allow-list, limits, indirect-injection case, replay and idempotency with tools. | Gateway `mvnw verify` green on the stub. |
+| D1.3.1.6 | ops-agent adapter: `GatewayChatModel`, client-credentials JWT (client `ops-agent-gateway`, audience `ai-gateway`), `model.mode=gateway` default, `direct` for local dev only; ADR-0003. | Scripted triage run passes through a fake or stub gateway. |
+| D1.3.1.7 | ops-agent egress: provider key only on the gateway, NetworkPolicy egress example, build test rejecting a direct provider URL in gateway mode. | Build test fails on a direct URL and passes on the gateway URL. |
+| D1.3.1.8 | ops-agent tests and platform realm client. | Tool-call loop, step-limit and budget `429` handling, no-key-in-gateway-mode tests green. |
+| D1.3.1.9 | Docs and proof: update status tracker, evidence register (new row, no edits to history rows), README, proof note with stub run output. | Every claim maps to a register row. |
+| D1.3.1.10 | Optional live check: one `gpt-4o-mini` triage run through the gateway (about 0.003 USD). | Only after explicit approval; ledger rows reconcile to the run. |
+
+Cut order inside D1.3.1: step 10 first. Bedrock live testing stays parked until AWS credentials exist.
+
 ## 8. Protected scope and cut order
 
 Never cut: identity audience tests, cross-tenant tests, EKA outcome distinction, unknown-outcome "exactly one provider request" test, evidence citation validation, maker-checker boundary, or evidence register.

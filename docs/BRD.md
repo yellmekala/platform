@@ -21,6 +21,7 @@ RERO is not part of the baseline product. It is a bounded Python recommendation 
 | P1 | Existing services have separate identity arrangements and no downstream service identity. | A shared local realm and tenant-scoped service calls are proven by spikes and negative audience tests. |
 | P2 | Investigations cannot use governed procedure knowledge. | `reconcile-ai` can retrieve only the requesting tenant's EKA knowledge as context. |
 | P3 | Direct chat-completion calls bypass ai-gateway governance. | One existing `reconcile-ai` model path is routed through ai-gateway with safe error semantics and ledger correlation. |
+| P3a | The ops-agent incident agent calls the model provider directly, because the gateway cannot carry tool calls. Its steps have no ledger, budget or guards. | Planned D1.3.1: every model call from the agent goes through ai-gateway (audited, budgeted, guarded), with no bypass path in the default configuration. |
 | P4 | A second orchestration runtime may add complexity without value. | RERO is evaluated against existing modes and cut if it fails its predeclared rule. |
 
 ## 3. Objectives
@@ -99,6 +100,9 @@ RERO may be built only after the Q2 review gate and after the RERO keep/cut thre
 | FR-23 | Every gateway terminal path has a reconciled record linking `jobId` and `invocationId`. Budget, risk and sensitivity blocks each have exactly one ledger row; only auth/schema rejections have none. | Must |
 | FR-24 | Masked sensitive input can progress under policy; detected unmasked card, IBAN, or national-ID input with a real-provider policy is blocked and routed to manual review. | Must |
 | FR-25 | Budget exhaustion produces a typed failure and no proposal. | Must |
+| FR-26 | **Planned (D1.3.1):** ai-gateway forwards tool definitions and returns the model's tool calls on `/chat`; it never executes a tool. The caller keeps its own read-only, RBAC-checked, audited tools. Contract: `contracts/gateway/tool-calling.v1.md`. | Must for D1.3.1 |
+| FR-27 | **Planned (D1.3.1):** each agent step is a governed call: per-client tool allow-list, injection guard and masking on tool results, no semantic cache, per-run step and token limits, and a ledger row with tool names and counts only (never arguments or results). | Must for D1.3.1 |
+| FR-28 | **Planned (D1.3.1):** ops-agent uses the gateway by default; a direct provider mode exists for local development only, and the provider key lives only on the gateway. | Must for D1.3.1 |
 | FR-30 | **Conditional:** RERO start is idempotent per tenant and canonical business-input fingerprint. | Must if Q3 starts |
 | FR-31 | **Conditional:** RERO reads only job-scoped data through read-only tools and server-side job-state invalidation rejects a terminal/cancelled job. | Must if Q3 starts |
 | FR-32 | **Conditional:** RERO self-check may add manual review only; confidence is informational. | Must if Q3 starts |
@@ -130,6 +134,9 @@ RERO may be built only after the Q2 review gate and after the RERO keep/cut thre
 | AC-08 | Masked and unmasked sensitive-input scenarios are demonstrated with synthetic data and documented policy outcomes. |
 | AC-09 | **Conditional:** RERO cannot change reconciliation state, a `CHALLENGE` reaches manual review, and terminal jobs reject its run token. |
 | AC-10 | Compose golden path and demo script pass for the enabled phase; every public claim links to the evidence register. |
+| AC-11 | **Planned (D1.3.1):** with the stub provider, a scripted ops-agent run completes only through the gateway; each step has a ledger row with `agent_run_id`; the 13th step in a run and a run over 40 000 tokens get `429 AGENT_RUN_LIMIT`; a tool not on the client's allow-list gets `403`; a model with no tool support gets `422`. |
+| AC-12 | **Planned (D1.3.1):** a prompt-injection string inside a tool result is blocked or masked before it reaches the model; ledger, logs, metrics and traces hold no tool arguments or results (`PayloadLeakageIT`). |
+| AC-13 | **Planned (D1.3.1):** ops-agent in gateway mode holds no provider key; a build test fails if a direct provider URL is configured in gateway mode; a NetworkPolicy example blocks its direct egress. |
 
 ## 9. Risks and limits
 

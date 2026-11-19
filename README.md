@@ -28,6 +28,17 @@ docker compose --env-file .env -f compose/compose.yaml config
 
 RERO is conditional Q3 work and has no variable until the Q2 review approves it.
 
+## Done: D1.3.1 gateway tool calling
+
+ai-gateway forwards tool definitions and returns tool calls, and never executes a tool. ops-agent routes every model step through the gateway (ledger, budget, routing, injection guard) in `gateway` mode, now the default, and keeps executing its own read-only, audited tools; it holds no OpenAI key. Done locally on 2026-11-19 (local; CI run id pending push). Evidence: E-48 to E-52 in `evidence/EVIDENCE_REGISTER.md`. A live gpt-4o-mini run cost USD 0.000392.
+
+- Contract: [`contracts/gateway/tool-calling.v1.md`](contracts/gateway/tool-calling.v1.md)
+- Proof, gateway: `docs/proof/d1-3-1-tool-calling-e2e-2026-11-19.md` in ai-gateway
+- Proof, ops-agent: `docs/proof/d1-3-1-gateway-mode-e2e-2026-11-19.md` in ops-agent
+- Design: `docs/TDD.md` section 10; plan: `docs/IMPLEMENTATION_PLAN.md` section 7.1
+
+Still open: live Bedrock tool calling (needs AWS), real-cluster NetworkPolicy apply, ops-agent 403/429 mapping against the real gateway, full-stack login test (INT-3), Alertmanager oauth2 login (INT-2).
+
 ## Status (2026-11-15)
 
 | Q0 item | State |

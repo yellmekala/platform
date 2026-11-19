@@ -6,7 +6,7 @@ Stages and IDs follow `docs/IMPLEMENTATION_PLAN.md`; evidence IDs (E-xx, S-x) ar
 
 - **Repos:** paths come from `.env` (`RECONCILE_AI_DIR`, `EKA_DIR`, `GATEWAY_DIR`). No submodules.
 - **Live repo state:** run `scripts/check-repos.sh` (branch, head, ahead/behind, uncommitted files, facts file).
-- **Last updated:** 2026-11-18 (evening: Phase D1.1 and PQ1.1 work, register v1.18), against reconcile-ai `0add708` plus uncommitted PQ1.1.1/2/6 and PQ1.2.4 files, ai-gateway `db75e82`, EKA `5722356`/`f2ce37e`, ops-agent `f14be6b`.
+- **Last updated:** 2026-11-19 (D1.3.1 closed, local; earlier: 2026-11-18 evening: Phase D1.1 and PQ1.1 work, register v1.18), against reconcile-ai `0add708` plus uncommitted PQ1.1.1/2/6 and PQ1.2.4 files, ai-gateway `db75e82`, EKA `5722356`/`f2ce37e`, ops-agent `f14be6b`.
 
 Status values: **Done** (evidence recorded) · **Built, untested** (code exists, feature test or register row missing) ·
 **In progress** · **Not started** · **Optional** · **Cut**.
@@ -90,13 +90,14 @@ Deferred until after Q4 (platform integration first); rule frozen at `c489803`.
 ## Adjacent repo: ops-agent (outside the Q0-Q4 stages)
 
 Incident-triage agent for the ai-gateway stack (`OPS_AGENT_DIR`; ai-gateway ADR-18). Alertmanager webhook, four
-read-only audited tools, run guardrails, triage email. It calls OpenAI directly, by design: the gateway has no tool
-calling. The plan keeps it separate ("no merge of the two incident agents").
+read-only audited tools, run guardrails, triage email. Since D1.3.1 (done locally 2026-11-19) it routes model steps through the gateway in `gateway` mode (the default; `direct` is for local dev); before that it called OpenAI directly ([contract](../contracts/gateway/tool-calling.v1.md)). The plan keeps it
+separate ("no merge of the two incident agents").
 
 | Item | Status |
 |---|---|
 | Webhook intake, read-only tools, audit, guardrails, email (`4d4aeaa`) | Done (E-24); scripted-model tests, one fixture live run in ops-agent `docs/evidence/live-triage.md` |
-| End-to-end run against the gateway demo stack (alert fires, email arrives) | Not recorded; a live model call needs paid-run approval |
+| End-to-end run against the gateway demo stack (alert fires, email arrives) | Done through the gateway (D1.3.1, local 2026-11-19; local; CI run id pending push): stub e2e and one live gpt-4o-mini run, E-50, E-51 |
+| Gateway mode (`GatewayChatModel`, default), ADR-0003, NetworkPolicy template | Done (D1.3.1.6 to D1.3.1.8, E-49); 26 unit / 28 IT green |
 
 ## Phase D: implementation backlog (added 2026-11-18)
 
@@ -137,7 +138,30 @@ or blocked on credentials. Paid runs and cloud spend need approval each time. RE
 
 | ID | Item | Repo | Why | Needs | Size | Status |
 |---|---|---|---|---|---|---|
-| D1.3.1 | Tool-calling passthrough in the gateway: `tools` / `toolCalls` / `TOOL` role on `/chat`, OpenAI and Bedrock mapping, stub scripted tool calls, per-client tool allow-list, injection guard and masking on tool results, ledger stores tool names and counts only, per-run step and token limits (`X-Agent-Run-Id`); ADR. Then ops-agent `GatewayChatModel` with gateway mode as default, OpenAI key only on the gateway, egress blocked, build test against a direct provider URL | ai-gateway (major), ops-agent (adapter) | Removes the ops-agent bypass: every agent step goes through ledger, budget, routing and guards | Free with the stub provider; one live check about 0.003 USD needs approval | L | Planned (2026-11-19) |
+| D1.3.1 | Tool-calling passthrough in the gateway: `tools` / `toolCalls` / `TOOL` role on `/chat`, OpenAI and Bedrock mapping, stub scripted tool calls, per-client tool allow-list, injection guard and masking on tool results, ledger stores tool names and counts only, per-run step and token limits (`X-Agent-Run-Id`); ADR. Then ops-agent `GatewayChatModel` with gateway mode as default, OpenAI key only on the gateway, egress blocked, build test against a direct provider URL | ai-gateway (major), ops-agent (adapter) | Removes the ops-agent bypass: every agent step goes through ledger, budget, routing and guards | Free with the stub provider; one live check about 0.003 USD needs approval | L | **Done (local, 2026-11-19; local; CI run id pending push)**: sub-items below. Open items listed under the sub-items |
+
+D1.3.1 sub-items (per `docs/IMPLEMENTATION_PLAN.md` section 7.1; all local, 2026-11-19; local; CI run id pending push):
+
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| D1.3.1.1 | ADR in ai-gateway | **Done**: ADR-24 | E-48 |
+| D1.3.1.2 | Gateway core and API (`tools`, `toolCalls`, `TOOL` role, `INVALID_TOOLS`, streaming rejects `tools`) | **Done** | E-48, E-50 |
+| D1.3.1.3 | OpenAI and Bedrock mapping, stub scripted tool calls, `422 TOOLS_NOT_SUPPORTED` | **Done** for OpenAI and stub; live Bedrock tool calling **open** (needs AWS) | E-48, E-50 |
+| D1.3.1.4 | Governance: allow-list (`403 TOOL_NOT_ALLOWED`), guard and masking on tool results, run limits (`429 AGENT_RUN_LIMIT` at step 13), ledger holds tool names only | **Done** | E-48, E-50 |
+| D1.3.1.5 | Gateway tests: `mvn verify` 514 unit / 398 IT green | **Done** | E-48 |
+| D1.3.1.6 | ops-agent `GatewayChatModel`, `opsagent.model.mode=gateway` (default), ADR-0003 | **Done** | E-49 |
+| D1.3.1.7 | ops-agent egress: no OpenAI key in ops-agent, NetworkPolicy template | **Done** as a template; real-cluster apply **open** | E-49, E-50 |
+| D1.3.1.8 | ops-agent tests (26 unit / 28 IT green) and platform realm clients (`ops-agent-gateway` plus the merged ops-agent and gateway-console clients and roles; `KC_OPS_AGENT_GATEWAY_SECRET` in compose, `.env.example`, CI) | **Done**; a bug found by the e2e run (status `OK` vs `SUCCEEDED`) was fixed | E-49, E-50, E-52 |
+| D1.3.1.9 | Docs and proof: tracker, register, README, contract (example corrected), proof docs | **Done** | E-48 to E-52 |
+| D1.3.1.10 | Live check: one `gpt-4o-mini` triage run through the gateway | **Done**: 1 run, 2 steps, 3 tool calls, 1771 input / 210 output tokens, USD 0.000392 (cap 0.25), run DONE, report parsed, email sent | E-51 |
+
+Open after D1.3.1:
+
+- Live Bedrock tool calling (needs AWS; final phase).
+- The 403 and 429 mapping in ops-agent is proven only against the fake gateway.
+- Real-cluster NetworkPolicy apply.
+- Full-stack login test across all services (INT-3).
+- Alertmanager oauth2 login to ops-agent (part of INT-2).
 
 ## Phase Q: feature-testing backlog (added 2026-11-18)
 

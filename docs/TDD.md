@@ -29,8 +29,23 @@ flowchart TB
 |---|---|---|
 | reconcile-ai | Breaks, evidence, proposals, approvals, policy gate, audit, resolution | Delegate a ledger write or final decision to a model/service. |
 | EKA | Document ingestion and owner-isolated retrieval | Know break business semantics or create a proposal. |
-| ai-gateway | Chat-completion policy, budgeting, idempotency, ledger, telemetry | Authorize business data, retrieve knowledge, or make reconciliation decisions. |
+| ai-gateway | Chat-completion policy, budgeting, idempotency, ledger, telemetry; from D1.3.1 also tool-call passthrough policy | Authorize business data, retrieve knowledge, make reconciliation decisions, or execute a tool. |
 | RERO, conditional | Fixed recommendation workflow and minimal result retention | Write, approve, route, resolve, or reach EKA directly. |
+| ops-agent, adjacent | Alert intake, agent loop, its own read-only audited tools, triage email | Call a model provider directly in gateway mode (planned, D1.3.1). |
+
+### 1.2 ops-agent and the gateway (planned, D1.3.1)
+
+ops-agent (incident triage, outside the reconcile-ai request path) calls OpenAI directly until D1.3.1, because the gateway has no tool calling. D1.3.1 closes that bypass:
+
+```mermaid
+flowchart LR
+    am["Alertmanager"] --> ops["ops-agent: runs loop, executes its own tools"]
+    ops -->|"client-credentials JWT, aud ai-gateway, X-Agent-Run-Id"| gw["ai-gateway: policy point, no tool execution"]
+    gw --> model["model provider: OpenAI / Bedrock"]
+    ops --> tools["read-only, RBAC-checked, audited tools"]
+```
+
+Contract: `contracts/gateway/tool-calling.v1.md`. The gateway forwards tool definitions and returns tool calls. ops-agent executes the tools and sends results back as `TOOL` messages. The provider key lives only on the gateway. Decision record: §10 item 1.
 
 `ResolutionCommitService` remains reachable only through the existing approval path. Feature flags for knowledge, gateway, and RERO default to `false`. Integrated demo configuration keeps auto-resolution disabled.
 
@@ -214,3 +229,14 @@ The graph uses fixed nodes: load context, retrieve, draft, deterministic referen
 5. Measured: EKA rate-limit behavior under concurrent investigations; timeout/budget defaults. **Resolved for v0 (PQ1.2.9, 2026-11-19); covers V-8.** EKA rate limit: a `429` maps to knowledge outcome `UNAVAILABLE` (`RATE_LIMITED`) and the investigation continues under `KNOWLEDGE_FAIL_CLOSED=false` (`EkaKnowledgeClient`, `EkaKnowledgeClientTest`). No concurrent-load run against a live EKA was done; this is the remaining honest gap, not a blocker, because a limited call degrades to "no procedures". Defaults kept after comparison with measured runs: gateway `request-timeout` 60 s against integrated p95 3825 ms (E-29); RERO `deadline-seconds` 60 against RERO p95 6522 ms (E-32), with no budget overrun or unknown outcome at `max-tool-calls` 8; knowledge `request-timeout` 5 s (EKA rerank, the slow path at p95 1526 ms in D1.2.5, is off by default). No default was changed. Re-tune only if a later measured p95 comes within 2x of a timeout.
 6. Q0.7 / Q2.2: gateway capability inventory and every code/name in §5.3.
 7. V-6 (`ref/INTEGRATION_TDD.md`): ai-gateway behaviour for a `tenant_id` longer than 64 characters. **Resolved (PQ1.2.9, 2026-11-19).** The gateway rejects it at the door with 401, never truncates or hashes it, so no row can be written under a different tenant. `ClaimShapeValidator` (gateway-api) requires `tenant_id` to be a non-blank string of 1 to 64 characters (the `VARCHAR(64)` ledger column size). Proof: `ConsumerPathHardeningIT` (65 characters gives 401, the value is not echoed, zero ledger rows) and the new boundary test `ClaimShapeValidatorTest` (64 accepted; 65, blank, missing and numeric rejected). API port: gateway-api sets no `server.port`, so it is the Spring Boot default 8080 (matches reconcile-ai `GATEWAY_BASE_URL` default); metrics only on a separate `MANAGEMENT_SERVER_PORT`. ai-gateway `PLATFORM_FACTS.md` section 3 updated.
+
+8. D1.3.1 (planned, in progress): gateway tool-calling passthrough and ops-agent routing. Open until built: Bedrock Converse `toolConfig` mapping against a live model (needs AWS credentials, parked); one live `gpt-4o-mini` check (about 0.003 USD, after explicit approval); the `ops-agent-gateway` realm client (audience `ai-gateway`) must be added to the platform realm; tune the run limits (12 steps, 40 000 tokens) only after a measured run.
+
+## 10. Design decisions
+
+1. **Tool-calling passthrough in the gateway; ops-agent keeps tool execution (D1.3.1).**
+   - Decision: the gateway forwards `tools`, returns `toolCalls` and accepts the `TOOL` role on `POST /api/v1/chat` (task class `AGENT_TOOL_STEP`). It never executes a tool. ops-agent runs its own read-only, RBAC-checked, audited tools.
+   - Gateway rules: OpenAI and Bedrock (Converse `toolConfig`) mapping; stub provider with scripted tool calls; routing only to tool-capable models (`422 TOOLS_NOT_SUPPORTED` otherwise); per-client tool allow-list (`403`); injection guard and masking on `TOOL` results (indirect prompt injection); semantic cache bypassed; `X-Agent-Run-Id` with a per-run limit of 12 steps and 40 000 tokens (`429 AGENT_RUN_LIMIT`); ledger stores `agent_run_id` plus tool names and counts only, never arguments or results; streaming excluded in v1. ADR in ai-gateway.
+   - ops-agent rules: `GatewayChatModel` (a LangChain4j `ChatModel`) with a client-credentials JWT (client `ops-agent-gateway`, audience `ai-gateway`); `model.mode=gateway` is the default and `direct` is for local dev only; the OpenAI key exists only on the gateway; NetworkPolicy egress example; a build test rejects a direct provider URL in gateway mode; ADR-0003 in ops-agent.
+   - Rejected: (a) raw OpenAI-compatible passthrough, because governance is weaker (it may come later as a facade over the same policy path); (b) the agent loop inside the gateway, because the gateway is a stateless policy point and the tools need ops-agent's own data access and RBAC.
+   - Testing: free on the stub provider. One live `gpt-4o-mini` check (about 0.003 USD) only after explicit approval. Until D1.3.1 is built, ops-agent still calls OpenAI directly.

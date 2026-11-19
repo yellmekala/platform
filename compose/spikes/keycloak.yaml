@@ -15,6 +15,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?set in platform .env}
       KC_SVC_TENANT_A_SECRET: ${KC_SVC_TENANT_A_SECRET:?set in platform .env}
       KC_SVC_TENANT_B_SECRET: ${KC_SVC_TENANT_B_SECRET:?set in platform .env}
+      KC_OPS_AGENT_GATEWAY_SECRET: ${KC_OPS_AGENT_GATEWAY_SECRET:?set in platform .env}
     volumes:
       - ../../keycloak/realm-platform.json:/opt/keycloak/data/import/realm-platform.json:ro
     ports:
