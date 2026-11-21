@@ -1,0 +1,13 @@
+# INT-2 / INT-3: layered on ${GATEWAY_DIR}/deploy/compose.yaml (project platform-int-gw). Platform realm on 8390, gateway on
+# 8380, management on 9564, so it does not clash with the Q0 spikes (8190/8280) or the gateway demo (8080/9464).
+services:
+  gateway:
+    environment:
+      GATEWAY_JWT_ISSUER: http://localhost:8390/realms/platform
+      GATEWAY_JWT_JWK_SET_URI: http://host.docker.internal:8390/realms/platform/protocol/openid-connect/certs
+      GATEWAY_JWT_PUBLIC_KEY_LOCATION: ""
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: !override
+      - "127.0.0.1:8380:8080"
+      - "127.0.0.1:9564:9464"

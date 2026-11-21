@@ -1,0 +1,9 @@
+# INT-3: layered on ${EKA_DIR}/docker-compose.yml (project platform-int-eka). Moves the host ports (edge 8480, db 5532)
+# so the stack does not clash with a running EKA on 8080/5432. Only `edge` and its dependencies are started.
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:5532:5432"
+  edge:
+    ports: !override
+      - "127.0.0.1:8480:8080"

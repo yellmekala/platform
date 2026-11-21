@@ -1,0 +1,13 @@
+# INT-4: layered on ${GATEWAY_DIR}/deploy/compose.yaml (project platform-int4-gw). Stub provider, platform realm on 8590,
+# gateway on 8580, management on 9664, so it does not clash with the INT-2/INT-3 stack (8390/8380/9564).
+services:
+  gateway:
+    environment:
+      GATEWAY_JWT_ISSUER: http://localhost:${INT4_KC_PORT:-8590}/realms/platform
+      GATEWAY_JWT_JWK_SET_URI: http://host.docker.internal:${INT4_KC_PORT:-8590}/realms/platform/protocol/openid-connect/certs
+      GATEWAY_JWT_PUBLIC_KEY_LOCATION: ""
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: !override
+      - "127.0.0.1:${INT4_GW_PORT:-8580}:8080"
+      - "127.0.0.1:${INT4_GW_MGMT_PORT:-9664}:9464"

@@ -1,0 +1,113 @@
+# INT-2 / INT-3: platform realm + ops-agent + three real Alertmanagers, on their own ports and project name.
+# Started by scripts/int/up.sh (which also starts the ai-gateway stub stack with compose/int/gateway.override.yaml).
+# Ports (all 127.0.0.1): Keycloak 8390, ops-agent 8395, Alertmanagers 9394/9395/9396, Mailpit UI 8326.
+# Secrets come from the environment only. Do not run `docker compose config` with them set (it prints them).
+name: platform-int
+
+x-alertmanager: &alertmanager
+  image: prom/alertmanager:v0.28.1
+  # Alertmanager cannot read env: the secret file and the config are written from the environment at start.
+  entrypoint:
+    - /bin/sh
+    - -c
+    - >-
+      printf %s "$$AM_CLIENT_SECRET" > /tmp/oauth-secret &&
+      sed "s/__CLIENT_ID__/$$AM_CLIENT_ID/" /etc/alertmanager-tpl/alertmanager.oauth2.yml > /tmp/alertmanager.yml &&
+      exec /bin/alertmanager --config.file=/tmp/alertmanager.yml --storage.path=/tmp/data
+  volumes:
+    - ./alertmanager.oauth2.yml:/etc/alertmanager-tpl/alertmanager.oauth2.yml:ro
+  depends_on:
+    ops-agent:
+      condition: service_started
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HTTP_PORT: "8390"
+      KC_HOSTNAME: http://localhost:8390
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?set in platform .env}
+      KC_SVC_TENANT_A_SECRET: ${KC_SVC_TENANT_A_SECRET:?set in platform .env}
+      KC_SVC_TENANT_B_SECRET: ${KC_SVC_TENANT_B_SECRET:?set in platform .env}
+      KC_OPS_AGENT_GATEWAY_SECRET: ${KC_OPS_AGENT_GATEWAY_SECRET:?set in platform .env}
+    volumes:
+      - ../../keycloak/realm-platform.json:/opt/keycloak/data/import/realm-platform.json:ro
+    ports:
+      - "127.0.0.1:8390:8390"
+
+  ops-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: opsagent
+      POSTGRES_USER: opsagent
+      POSTGRES_PASSWORD: opsagent-int-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opsagent -d opsagent"]
+      interval: 3s
+      retries: 20
+
+  ops-mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:8326:8025"
+
+  # Image built from the repo's own Dockerfile: docker build -t ops-agent:int ${OPS_AGENT_DIR}
+  ops-agent:
+    image: ops-agent:int
+    depends_on:
+      ops-postgres:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      OPSAGENT_MODEL_MODE: gateway
+      OPSAGENT_GATEWAY_URL: http://host.docker.internal:8380
+      OPSAGENT_GATEWAY_TOKEN_URI: http://keycloak:8390/realms/platform/protocol/openid-connect/token
+      OPSAGENT_GATEWAY_CLIENT_SECRET: ${KC_OPS_AGENT_GATEWAY_SECRET}
+      # OAuth2 only: the legacy shared bearer token is off, so a 202 can only come from a Keycloak token.
+      OPSAGENT_LEGACY_WEBHOOK_ENABLED: "false"
+      OPSAGENT_JWT_ISSUER: http://localhost:8390/realms/platform
+      OPSAGENT_JWT_JWK_SET_URI: http://keycloak:8390/realms/platform/protocol/openid-connect/certs
+      OPSAGENT_DB_URL: jdbc:postgresql://ops-postgres:5432/opsagent
+      OPSAGENT_DB_PASSWORD: opsagent-int-only
+      OPSAGENT_SMTP_HOST: ops-mailpit
+      OPSAGENT_SMTP_PORT: "1025"
+      OPSAGENT_PROMETHEUS_URL: http://127.0.0.1:9
+      OPSAGENT_GATEWAY_READINESS: http://host.docker.internal:9564/actuator/health/readiness
+      OPSAGENT_LOG_DIR: /logs
+      OPSAGENT_RUNBOOK: /runbook/RUNBOOK.md
+    volumes:
+      - ${OPS_AGENT_DIR}/src/test/resources/fixtures/logs:/logs:ro
+      - ${GATEWAY_DIR}/docs/RUNBOOK.md:/runbook/RUNBOOK.md:ro
+    ports:
+      - "127.0.0.1:8395:8095"
+
+  # Right client, right secret: expected 202.
+  am-sender:
+    <<: *alertmanager
+    environment:
+      AM_CLIENT_ID: ops-alertmanager-tenant-a
+      AM_CLIENT_SECRET: ${AM_SENDER_SECRET:-}
+    ports:
+      - "127.0.0.1:9394:9093"
+
+  # A real client with the wrong role (OPS_RUN_VIEWER): token is issued, ops-agent answers 403.
+  am-viewer:
+    <<: *alertmanager
+    environment:
+      AM_CLIENT_ID: ops-viewer-tenant-a
+      AM_CLIENT_SECRET: ${AM_VIEWER_SECRET:-}
+    ports:
+      - "127.0.0.1:9395:9093"
+
+  # Right client, wrong secret: Keycloak refuses the token, so no request reaches ops-agent.
+  am-badsecret:
+    <<: *alertmanager
+    environment:
+      AM_CLIENT_ID: ops-alertmanager-tenant-a
+      AM_CLIENT_SECRET: not-the-secret
+    ports:
+      - "127.0.0.1:9396:9093"
