@@ -1,0 +1,9 @@
+# INT-4b step 6 ONLY (paid, capped): layered after gateway.override.yaml to switch the gateway to the real-provider profile
+# (OpenAI gpt-4o-mini). The key is passed through from the launching shell's environment (a variable with no value here is
+# copied from the caller); it is never written in a file. Never run `docker compose config` with it set (it prints it).
+# Recreate the gateway without this file afterwards to go back to the stub.
+services:
+  gateway:
+    environment:
+      SPRING_PROFILES_ACTIVE: real-provider
+      OPENAI_API_KEY:

@@ -1,0 +1,11 @@
+# INT-4: layered on ${EKA_DIR}/docker-compose.yml (project platform-int4-eka). Edge on 8680, db on 5632; the api service's
+# published port 8000 is dropped (the edge reaches core-behind-edge on the compose network).
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:${INT4_EKA_DB_PORT:-5632}:5432"
+  api:
+    ports: !override []
+  edge:
+    ports: !override
+      - "127.0.0.1:${INT4_EKA_PORT:-8680}:8080"

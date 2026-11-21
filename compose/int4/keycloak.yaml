@@ -1,0 +1,35 @@
+# INT-4: platform realm + reconcile-ai Postgres on their own ports and project name (platform-int4).
+# Ports (all 127.0.0.1): Keycloak INT4_KC_PORT (8590), reconcile-ai Postgres INT4_DB_PORT (5633); INT-4b uses scripts/int4/env-b.sh.
+# Pass -p <project> to rename the project (INT-4b: platform-int4b). Secrets come from the environment only.
+# Do not run `docker compose config` with them set (it prints them).
+name: platform-int4
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_HTTP_PORT: "${INT4_KC_PORT:-8590}"
+      KC_HOSTNAME: http://localhost:${INT4_KC_PORT:-8590}
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?set in platform .env}
+      KC_SVC_TENANT_A_SECRET: ${KC_SVC_TENANT_A_SECRET:?set in platform .env}
+      KC_SVC_TENANT_B_SECRET: ${KC_SVC_TENANT_B_SECRET:?set in platform .env}
+      KC_OPS_AGENT_GATEWAY_SECRET: ${KC_OPS_AGENT_GATEWAY_SECRET:?set in platform .env}
+    volumes:
+      - ../../keycloak/realm-platform.json:/opt/keycloak/data/import/realm-platform.json:ro
+    ports:
+      - "127.0.0.1:${INT4_KC_PORT:-8590}:${INT4_KC_PORT:-8590}"
+
+  reconcile-db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: reconcile
+      POSTGRES_USER: reconcile
+      POSTGRES_PASSWORD: reconcile
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reconcile -d reconcile"]
+      interval: 3s
+      retries: 20
+    ports:
+      - "127.0.0.1:${INT4_DB_PORT:-5633}:5432"

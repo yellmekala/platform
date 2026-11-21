@@ -1,14 +1,16 @@
-# platform (private)
+# platform
+
+Version and changelog: README updated 2026-11-19 (D1.3.1 built, INT-2, INT-3, GW-1 and INT-4 local proofs, governance and AWS guide rows). The tracker (`docs/STATUS_TRACKER.md`) lists the repo as made public on 2026-11-19; this repo is view-only, see the end of this file.
 
 Integration home for the four-repo platform. It owns no service code. It holds what the services share:
 
 | Folder | Holds |
 |---|---|
-| `docs/` | The baseline BRD, TDD and implementation plan (v2.1). There is one baseline; corrections are edited inline, never appended. |
+| `docs/` | The baseline BRD, TDD (both v2.2, 2026-11-19) and implementation plan. There is one baseline; corrections are edited inline, never appended. Also `docs/STATUS_TRACKER.md`, `docs/proof/` (proof notes), `docs/testing/` (feature testing guide) and `docs/deployment/` (AWS guide). |
 | `contracts/` | JSON Schemas for cross-service contracts, validated by provider and consumer tests. |
 | `compose/` | `compose.yaml`, which includes each service repo's own Compose file by path. |
 | `evidence/` | `EVIDENCE_REGISTER.md` and spike results. A claim with no row is not used. |
-| `scripts/` | Read-only helpers, for example `check-repos.sh`. |
+| `scripts/` | Read-only helpers (`check-repos.sh`), spikes (`spikes/`), the golden path (`golden/`), the INT-2, INT-3 and GW-1 login scripts (`int/`) and the INT-4 load scripts (`int4/`). `compose/int` and `compose/int4` hold their stacks on their own ports. |
 
 ## Service repos
 
@@ -37,7 +39,9 @@ ai-gateway forwards tool definitions and returns tool calls, and never executes 
 - Proof, ops-agent: `docs/proof/d1-3-1-gateway-mode-e2e-2026-11-19.md` in ops-agent
 - Design: `docs/TDD.md` section 10; plan: `docs/IMPLEMENTATION_PLAN.md` section 7.1
 
-Still open: live Bedrock tool calling (needs AWS), real-cluster NetworkPolicy apply, ops-agent 403/429 mapping against the real gateway, full-stack login test (INT-3), Alertmanager oauth2 login (INT-2).
+Done locally 2026-11-19 (free, stub provider, no CI job runs them yet, CI run id pending push): ops-agent 403 and 429 mapping against the real gateway (E-53), Alertmanager OAuth2 login (INT-2, 13 of 13, E-59), full-stack login test (INT-3, 27 of 27, E-60), console PKCE login (GW-1, 25 of 25, E-61), concurrent investigations (INT-4, E-63); see `docs/proof/int-2-3-gw-1-login-2026-11-19.md` and the INT-4 proof in reconcile-ai. Still open: live Bedrock tool calling (needs AWS) and real-cluster NetworkPolicy apply (tracked in the tracker). The integration is **not applyable to AWS as-is**: the service Terraform roots are independent and ops-agent has none (guide: `docs/deployment/AWS_SETUP_BILLING_DEPLOYMENT_GUIDE.md`).
+
+Keycloak realm clients added for D1.3.1 (`keycloak/realm-platform.json`): `ops-agent-gateway` (audience `ai-gateway`, secret variable `KC_OPS_AGENT_GATEWAY_SECRET`), the ops-agent sender and viewer clients (audience `ops-agent`) and the public `gateway-console` client (PKCE S256). Values live only in the git-ignored `.env`.
 
 ## Status (2026-11-15)
 
@@ -77,7 +81,7 @@ The provider key goes in the git-ignored `.env` only. Logs and runtime state go 
 
 ## Test evidence (latest)
 
-Cross-repo view of what was tested on 2026-11-16 to 2026-11-18. Each feature has a row in [`evidence/EVIDENCE_REGISTER.md`](evidence/EVIDENCE_REGISTER.md); per-service detail is in each repo's `docs/testing/FEATURE_TESTING_GUIDE.md`.
+Cross-repo view of what was tested on 2026-11-14 to 2026-11-19. Each feature has a row in [`evidence/EVIDENCE_REGISTER.md`](evidence/EVIDENCE_REGISTER.md); per-service detail is in each repo's `docs/testing/FEATURE_TESTING_GUIDE.md`.
 
 | Feature | How it was tested | Result | Evidence |
 |---|---|---|---|
@@ -98,6 +102,14 @@ Cross-repo view of what was tested on 2026-11-16 to 2026-11-18. Each feature has
 | Real gateway, per-tenant realm clients (PQ1.1.1, PQ1.1.2) | `RealGatewayIT`, `RealGatewayPerTenantIT` on the local stack (free) | Passed; cross-tenant read denied both ways | E-20, E-34 |
 | Key-free golden path and EKA-down (PQ1.1.6) | `PlatformGoldenPathIT`, `PlatformEkaDownIT` in the default build | Both pass; reconcile-ai 211 unit / 250 IT locally; CI after push | E-35 |
 | UI specs, Trivy gate, ai-gateway, EKA, ops-agent (PQ1.1.3, D1.1.3 to D1.1.7, PQ1.1.7 to PQ1.1.9) | CI runs and local drills | UI 24/24 then 29/29; Trivy gate green; recovery, response-field and drill tests green; EKA hand scoring 44/44 | E-33, E-37 to E-43 |
+| D1.3.1 tool calling and realm clients | ai-gateway `mvn verify`, ops-agent `mvn verify`, stub e2e, realm import | ai-gateway 514 unit / 398 IT; ops-agent 26 unit / 28 IT; e2e all PASS; CI green on the three repos (2026-11-19) | E-48 to E-52, [P13](docs/testing/FEATURE_TESTING_GUIDE.md#p13-d131-cross-service-contract-and-keycloak-realm-clients) |
+| ops-agent 403 / 429 and live run | Real gateway, stub provider; one live `gpt-4o-mini` run (approved) | 403 `FAILED/GATEWAY_TOOL_NOT_ALLOWED`; 429 at step 13 `STOPPED/GATEWAY_RUN_LIMIT`; live run 2 steps, 3 tool calls, USD 0.000392; local, CI run id pending push for E-53 | E-51, E-53, [P18](docs/testing/FEATURE_TESTING_GUIDE.md#p18-ops-agent-against-the-real-gateway-403-429-and-the-live-run) |
+| Alertmanager OAuth2 login (INT-2) | `scripts/int/int2.sh`, three real Alertmanager containers (free) | 13 of 13; local, CI run id pending push | E-59, [P14](docs/testing/FEATURE_TESTING_GUIDE.md#p14-int-2-alertmanager-oauth2-login-to-ops-agent) |
+| Full-stack login test (INT-3) | `scripts/int/int3.sh` section A (free) | 27 of 27; reconcile-ai as token consumer only; local, CI run id pending push | E-60, [P15](docs/testing/FEATURE_TESTING_GUIDE.md#p15-int-3-full-stack-login-test) |
+| Console PKCE login (GW-1) | `scripts/int/int3.sh` section B, `pkce_login.py` (free) | 25 of 25; UI not driven in a browser; local, CI run id pending push | E-61, [P16](docs/testing/FEATURE_TESTING_GUIDE.md#p16-gw-1-gateway-console-pkce-login) |
+| Concurrent investigations (INT-4) | `scripts/int4/`, N = 10 and 25, stub provider, no paid call | 10/10 and 25/25 with a wide pool; default config 20 accepted, 5 x 429; EKA edge 21 x 200 / 19 x 429 at 40 parallel; log scan 0 hits; one laptop, local, CI run id pending push | E-63, [P17](docs/testing/FEATURE_TESTING_GUIDE.md#p17-int-4-concurrent-investigations) |
+| Governance: gitleaks allowlist, view-only policy, canaries | file checks in six repos | `AI_USE_POLICY.md` in all six; headers in EKA on 267 source files; documents only, no technical enforcement | [P19](docs/testing/FEATURE_TESTING_GUIDE.md#p19-repository-governance-gitleaks-allowlist-view-only-license-and-ai-use-policy-canaries) |
+| AWS guide | documentation only | integration not applyable as-is (shared-VPC root and ops-agent Terraform missing); no AWS call made | [P20](docs/testing/FEATURE_TESTING_GUIDE.md#p20-aws-guide-and-the-integration-finding) |
 | Q4.6 AWS deploy-record-destroy | LocalStack only so far | pending real AWS credentials | [P10](docs/testing/FEATURE_TESTING_GUIDE.md#p10-q46-aws-deploy-record-destroy) |
 
 | Repo | CI run | Commit |

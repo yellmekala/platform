@@ -1,0 +1,20 @@
+# INT-2: Alertmanager calls the ops-agent webhook with an OAuth2 client-credentials token from the platform realm.
+# __CLIENT_ID__ is replaced at start; the secret is read from a file written from the environment. Nothing secret is here.
+route:
+  receiver: ops-agent
+  group_by: [alertname]
+  group_wait: 3s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: ops-agent
+    webhook_configs:
+      - url: http://ops-agent:8095/alerts
+        send_resolved: true
+        max_alerts: 20
+        http_config:
+          oauth2:
+            client_id: __CLIENT_ID__
+            client_secret_file: /tmp/oauth-secret
+            token_url: http://keycloak:8390/realms/platform/protocol/openid-connect/token
