@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Never commit the real file.
+aws_account_id = "000000000000" # placeholder: your 12-digit account id (aws sts get-caller-identity --profile portfolio)
+# bucket_prefix = "portfolio-platform-tfstate-"

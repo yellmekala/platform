@@ -1,5 +1,7 @@
 # AWS Setup, Billing and Deployment Guide
 
+> **Superseded (2026-12-05): see `END_TO_END_DEPLOYMENT_GUIDE.md`.** The region (`ap-south-1`, `us-east-1`), NAT gateway and Bedrock region information below is outdated. Current facts: Sydney `ap-southeast-2` only, no NAT, public-IP ARM64 Fargate tasks, APAC Nova inference profiles, PostgreSQL 17. Keep this file for account and billing background only.
+
 Date: 2026-11-19  
 Scope: reconcile-ai, ai-gateway, EKA, ops-agent, rero and the platform hub
 

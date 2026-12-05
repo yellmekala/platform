@@ -17,7 +17,7 @@ for _ in $(seq 1 60); do
 done
 
 echo "== ai-gateway (stub provider, JWKS mode, port 8280)"
-( cd "$GATEWAY_DIR/deploy" && GATEWAY_PORT=8280 GATEWAY_CACHE_KEY=$(openssl rand -base64 32) \
+( cd "$GATEWAY_DIR/deploy" && GATEWAY_PORT=8280 GATEWAY_CACHE_KEY=$(openssl rand -base64 32 | tr "/+" "Ab") \
   docker compose -p platform-gw -f compose.yaml -f "$PLATFORM_DIR/compose/spikes/gateway.override.yaml" up -d --wait )
 
 echo "== EKA edge profile (issuer = platform realm, port 8080)"

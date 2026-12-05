@@ -1,0 +1,20 @@
+# FREE variant of gateway.live.yaml: the real-provider profile pointed at the local compose/golden/openai-mock.py.
+# No paid call, no real key (dummy value). Used by scripts/golden/local-free.sh (layered via GATEWAY_EXTRA_COMPOSE).
+# The gateway's egress policy only allows plain http to a host that resolves to loopback (allow-loopback-http, meant for
+# local runs against a fake provider), so the mock runs as a sidecar in the gateway's own network namespace and the
+# base URL is http://localhost:<port>. All other egress rules stay as shipped.
+services:
+  gateway:
+    environment:
+      SPRING_PROFILES_ACTIVE: real-provider
+      OPENAI_API_KEY: sk-local-mock
+      OPENAI_BASE_URL: http://localhost:18090
+      GATEWAY_EGRESS_ALLOWEDHOSTS: localhost
+      GATEWAY_EGRESS_ALLOWLOOPBACKHTTP: "true"
+      GATEWAY_BUDGET_DEFAULTCOSTCEILINGUSD: "0.50"
+  openai-mock:
+    image: python:3.12-alpine
+    network_mode: "service:gateway"
+    volumes:
+      - ${PLATFORM_DIR:?set by local-free.sh}/compose/golden/openai-mock.py:/m/openai-mock.py:ro
+    command: ["python", "/m/openai-mock.py", "18090"]

@@ -13,7 +13,7 @@ KC_PORT=${INT4_KC_PORT:-8590}
 docker compose -p "$PFX" --env-file .env -f compose/int4/keycloak.yaml up -d --wait --wait-timeout 240
 GW_EXTRA=()
 [ -n "${GATEWAY_EXTRA_COMPOSE:-}" ] && GW_EXTRA=(-f "$GATEWAY_EXTRA_COMPOSE")
-( cd "$GATEWAY_DIR/deploy" && GATEWAY_CACHE_KEY=$(openssl rand -base64 32) docker compose -p "$PFX-gw" \
+( cd "$GATEWAY_DIR/deploy" && GATEWAY_CACHE_KEY=$(openssl rand -base64 32 | tr "/+" "Ab") docker compose -p "$PFX-gw" \
   -f compose.yaml -f "$P/compose/int4/gateway.override.yaml" "${GW_EXTRA[@]}" up -d --wait --wait-timeout 240 )
 SRC=${EKA_MODELS_SRC:-platform-eka_eka-models}
 if ! docker volume inspect "$PFX-eka_eka-models" >/dev/null 2>&1; then

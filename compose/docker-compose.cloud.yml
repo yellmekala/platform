@@ -1,0 +1,17 @@
+# Cloud Keycloak for https://auth.attestlab.pro behind an ALB (TLS ends at the ALB; ALB -> container is HTTP 8080).
+# Separate from the local compose files, which stay on start-dev. Use:
+#   docker compose --env-file ../keycloak/cloud.env -f docker-compose.cloud.yml up -d
+# (copy keycloak/cloud.env.example to keycloak/cloud.env, fill from the secrets manager; never commit it.)
+# ALB target group health check: GET /health/ready on the management port 9000 (or /realms/platform on 8080).
+# Demo users carry no password: set each at deploy time via the admin API/console (they also must change it on first login).
+name: platform-cloud
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: ["start", "--import-realm"]
+    env_file: ../keycloak/cloud.env
+    volumes:
+      - ../keycloak/realm-platform.cloud.json:/opt/keycloak/data/import/realm-platform.json:ro
+    ports:
+      - "8080:8080"
+      - "9000:9000"

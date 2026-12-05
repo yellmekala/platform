@@ -1,0 +1,29 @@
+# Cloud Keycloak for https://auth.attestlab.pro behind the AWS ALB (ECS Fargate, ARM64).
+# Fargate cannot bind-mount files, so the realm is baked in. Build from the platform repo root:
+#   docker buildx build --platform linux/arm64 -f keycloak/Dockerfile.cloud -t <REGISTRY>/keycloak:<SHA> --push keycloak
+# The realm file has ${KC_*} placeholders for client secrets; Keycloak resolves them from the task's env at import.
+# Runtime env (set by infra/terraform/live/services.tf): KC_HOSTNAME, KC_PROXY_HEADERS, KC_HTTP_ENABLED, KC_DB_URL,
+# KC_DB_USERNAME, KC_DB_PASSWORD, KC_BOOTSTRAP_ADMIN_*, KC_SVC_TENANT_A_SECRET, KC_SVC_TENANT_B_SECRET,
+# KC_OPS_AGENT_GATEWAY_SECRET. Health: GET :9000/health/ready (management port, never routed publicly).
+ARG KEYCLOAK_VERSION=26.3
+
+FROM quay.io/keycloak/keycloak:${KEYCLOAK_VERSION} AS builder
+# Build-time options: baked into the optimized server so start-up is fast on 0.5 vCPU.
+# KC_CACHE=local: one node, no cluster discovery on Fargate.
+ENV KC_DB=postgres \
+    KC_HEALTH_ENABLED=true \
+    KC_METRICS_ENABLED=true \
+    KC_CACHE=local
+RUN /opt/keycloak/bin/kc.sh build
+
+FROM quay.io/keycloak/keycloak:${KEYCLOAK_VERSION}
+COPY --from=builder /opt/keycloak/ /opt/keycloak/
+COPY --chown=1000:0 realm-platform.cloud.json /opt/keycloak/data/import/realm-platform.json
+ENV KC_DB=postgres \
+    KC_HEALTH_ENABLED=true \
+    KC_METRICS_ENABLED=true \
+    KC_CACHE=local
+EXPOSE 8080 9000
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
+# --import-realm imports realm "platform" on first start only (skipped once it exists in the database).
+CMD ["start", "--optimized", "--import-realm"]

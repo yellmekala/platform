@@ -1,0 +1,19 @@
+# ops-agent webhook only (POST /alerts, Alertmanager v4 payload). Bearer token from /tmp/webhook-token, written at
+# start from OPSAGENT_WEBHOOK_TOKEN (see Dockerfile). ops-agent runs with OPSAGENT_LEGACY_WEBHOOK_ENABLED=true.
+route:
+  receiver: ops-agent
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: ops-agent
+    webhook_configs:
+      - url: http://ops-agent.platform.internal:8095/alerts
+        send_resolved: true
+        max_alerts: 20
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /tmp/webhook-token
