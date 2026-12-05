@@ -1,0 +1,21 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. Never commit the real file: it holds the account id and e-mails.
+
+aws_account_id = "000000000000" # placeholder: 12-digit id from `aws sts get-caller-identity --profile portfolio`
+
+# Phase 1 (first apply): certificate requested, services created at 0 tasks, no images needed yet.
+acm_dns_validated     = false
+initial_desired_count = 0
+
+# Image tag pushed by scripts/build-push-images.sh (git sha). Per-repo override: image_tags = { reconcile-ai = "abc1234" }
+default_image_tag = "REPLACE_WITH_GIT_SHA"
+
+# Budget alert recipients (git-ignored file only).
+budget_alert_emails = ["alerts@example.invalid"]
+
+# Keycloak admin console through the ALB: empty = blocked. Add your current IP as a /32 only while you need it.
+keycloak_admin_allowed_cidrs = []
+
+# ttl_tag = "2027-01-31"
+# reconcile_chat_route        = "gateway"   # or "bedrock" (reconcile-ai calls Bedrock directly)
+# reconcile_knowledge_enabled = true
+# ops_agent_smtp_host         = ""          # plain SMTP only; SES SMTP needs auth/TLS that ops-agent does not wire yet

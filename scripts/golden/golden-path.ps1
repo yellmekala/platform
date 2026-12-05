@@ -22,6 +22,12 @@ Get-Content (Join-Path $platform ".env") | Where-Object { $_ -match '^\s*([A-Z0-
     $null = $_ -match '^\s*([A-Z0-9_]+)=(.*)$'; [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim('"'))
 }
 $recon = $env:RECONCILE_AI_DIR
+# Ports and the EKA edge container default to the golden stack; override them to run the same path on another stack
+# (scripts/golden/local-free.sh uses the int4b ports: 8790 / 8880 / 8780 and platform-int4b-eka-edge-1).
+$kcPort  = if ($env:GOLDEN_KC_PORT)  { $env:GOLDEN_KC_PORT }  else { "8190" }
+$ekaPort = if ($env:GOLDEN_EKA_PORT) { $env:GOLDEN_EKA_PORT } else { "8080" }
+$gwPort  = if ($env:GOLDEN_GW_PORT)  { $env:GOLDEN_GW_PORT }  else { "8280" }
+$ekaEdge = if ($env:GOLDEN_EKA_EDGE_CONTAINER) { $env:GOLDEN_EKA_EDGE_CONTAINER } else { "platform-eka-edge-1" }
 $evidence = Join-Path $recon "samples\evidence\counterparty-confirmation-BRK-3001.txt"
 
 function Step([string]$title) {
@@ -41,7 +47,7 @@ function UserToken([string]$subject, [string]$role) {
 }
 function ServiceToken([string]$scope) {
     $secret = if ($Tenant -eq "tenant-a") { $env:KC_SVC_TENANT_A_SECRET } else { $env:KC_SVC_TENANT_B_SECRET }
-    $r = Invoke-RestMethod -Method POST -Uri "http://localhost:8190/realms/platform/protocol/openid-connect/token" `
+    $r = Invoke-RestMethod -Method POST -Uri "http://localhost:$kcPort/realms/platform/protocol/openid-connect/token" `
         -Body @{ grant_type = "client_credentials"; client_id = "svc-reconcile-$Tenant"; client_secret = $secret; scope = $scope }
     return $r.access_token
 }
@@ -70,16 +76,16 @@ if (-not $EkaDown) {
 When the external amount is lower than the ledger amount by a fixed bank charge, confirm the fee advice from the
 counterparty, then propose a fee adjustment. Fees above 1,000 USD go to an L2 approver.
 "@
-    $up = & curl.exe -s -X POST "http://localhost:8080/api/v1/documents" -H "Authorization: Bearer $eka" -F "file=@$tmp;type=text/markdown" | ConvertFrom-Json
+    $up = & curl.exe -s -X POST "http://localhost:$ekaPort/api/v1/documents" -H "Authorization: Bearer $eka" -F "file=@$tmp;type=text/markdown" | ConvertFrom-Json
     Remove-Item $tmp
     $deadline = (Get-Date).AddSeconds(90)
-    do { Start-Sleep 2; $d = Invoke-RestMethod "http://localhost:8080/api/v1/documents/$($up.id)" -Headers @{ Authorization = "Bearer $eka" } }
+    do { Start-Sleep 2; $d = Invoke-RestMethod "http://localhost:$ekaPort/api/v1/documents/$($up.id)" -Headers @{ Authorization = "Bearer $eka" } }
     while ($d.status -notin @("ready", "failed") -and (Get-Date) -lt $deadline)
     Check ($d.status -eq "ready") "EKA ingested the procedure ($($up.id))"
 } else {
     Step "2. Stop the EKA edge to show the deliberate failure"
-    docker stop platform-eka-edge-1 | Out-Null
-    Write-Host "   platform-eka-edge-1 stopped"
+    docker stop $ekaEdge | Out-Null
+    Write-Host "   $ekaEdge stopped"
 }
 
 Step "3. Create a break (ledger 50,500.00 vs external 50,000.00 USD) and upload evidence"
@@ -110,7 +116,7 @@ $calls | ForEach-Object { Write-Host "   attempt=$($_.attempt) outcome=$($_.outc
 $okCall = $calls | Where-Object { $_.httpStatus -eq 200 } | Select-Object -First 1
 Check ($null -ne $okCall) "one gateway call answered 200"
 $gw = ServiceToken "aud-ai-gateway"
-$ledger = Invoke-RestMethod "http://localhost:8280/api/v1/invocations/$($okCall.invocationId)" -Headers @{ Authorization = "Bearer $gw" }
+$ledger = Invoke-RestMethod "http://localhost:$gwPort/api/v1/invocations/$($okCall.invocationId)" -Headers @{ Authorization = "Bearer $gw" }
 Write-Host "   gateway ledger: status=$($ledger.status) certainty=$($ledger.executionCertainty) model=$($ledger.modelKey) usage=$($ledger.usageSource) actualCostUsd=$($ledger.actualCostUsd)"
 Check ($ledger.executionCertainty -eq "EXECUTED") "the gateway ledger shows the call EXECUTED for $Tenant"
 
@@ -135,5 +141,5 @@ Step "9. Audit chain"
 $v = Api GET "/api/v1/audit/verify" $sre
 Write-Host "   $($v | ConvertTo-Json -Compress)"
 
-if ($EkaDown) { docker start platform-eka-edge-1 | Out-Null; Write-Host "   EKA edge restarted" }
+if ($EkaDown) { docker start $ekaEdge | Out-Null; Write-Host "   EKA edge restarted" }
 Write-Host ""; Write-Host "Golden path complete ($(if ($EkaDown) {'deliberate failure: EKA down'} else {'happy path'}))." -ForegroundColor Green

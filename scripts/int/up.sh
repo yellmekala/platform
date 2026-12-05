@@ -14,7 +14,7 @@ $C up -d keycloak
 for _ in $(seq 1 60); do curl -fs "$KC/.well-known/openid-configuration" >/dev/null && break; sleep 3; done
 
 echo "== ai-gateway stub stack (8380)"
-( cd "$GATEWAY_DIR/deploy" && GATEWAY_CACHE_KEY=$(openssl rand -base64 32) \
+( cd "$GATEWAY_DIR/deploy" && GATEWAY_CACHE_KEY=$(openssl rand -base64 32 | tr "/+" "Ab") \
   docker compose -p platform-int-gw -f compose.yaml -f "$PLATFORM_DIR/compose/int/gateway.override.yaml" up -d --wait )
 
 echo "== ops-agent image from the repo Dockerfile"

@@ -23,7 +23,7 @@ docker compose --env-file .env -f compose/spikes/keycloak.yaml up -d
 for _ in $(seq 1 60); do curl -fs "$ISSUER/.well-known/openid-configuration" >/dev/null && break; sleep 3; done
 
 echo "== ai-gateway (REAL provider, port 8280)"
-( cd "$GATEWAY_DIR/deploy" && GATEWAY_PORT=8280 GATEWAY_CACHE_KEY=$(openssl rand -base64 32) \
+( cd "$GATEWAY_DIR/deploy" && GATEWAY_PORT=8280 GATEWAY_CACHE_KEY=$(openssl rand -base64 32 | tr "/+" "Ab") \
   docker compose -p platform-gw -f compose.yaml -f "$PLATFORM_DIR/compose/spikes/gateway.override.yaml" \
     -f "$PLATFORM_DIR/compose/golden/gateway.live.yaml" up -d --wait )
 

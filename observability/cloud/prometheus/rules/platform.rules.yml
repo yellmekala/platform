@@ -1,0 +1,15 @@
+# Platform-level rules for the AWS stack. The gateway's own rules (gateway.rules.yml) are staged from the ai-gateway
+# repo at build time. Labels follow the gateway convention (owner, severity, runbook) so Alertmanager and ops-agent
+# treat them the same way.
+groups:
+  - name: platform-targets
+    rules:
+      - alert: PlatformTargetDown
+        expr: up{job=~"reconcile|eka-edge|keycloak"} == 0
+        for: 2m
+        labels:
+          owner: platform-oncall
+          severity: page
+          runbook: target-down
+        annotations:
+          summary: "{{ $labels.job }} target {{ $labels.instance }} is not answering scrapes"

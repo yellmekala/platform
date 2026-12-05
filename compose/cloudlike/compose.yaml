@@ -1,0 +1,388 @@
+# Cloud-like local stack: the AWS live configuration (infra/terraform/live/services.tf) behind an HTTPS reverse proxy
+# (Caddy standing in for the ALB). Nothing here calls a paid service: the gateway uses its stub provider, EKA its fake
+# chat model and local embeddings, reconcile-ai the mock-llm profile with a dummy OpenAI key.
+# Start with ./up.sh (it generates .env, the localhost realm and the thin images first). Never `docker compose config`
+# with a real .env if the output would be shared.
+#
+# Deliberate differences from AWS (everything else mirrors services.tf):
+#   - one local Postgres container instead of RDS, so JDBC uses sslmode=disable instead of require;
+#   - the stub provider instead of Bedrock (no SPRING_PROFILES_ACTIVE=bedrock, no GATEWAY_BEDROCK_*/EGRESS vars);
+#   - EKA: fake chat provider and local file storage instead of Bedrock and S3;
+#   - reconcile-ai: no S3 audit anchors; dummy OPENAI_API_KEY and the embeddings endpoint pointed at a local fake (openai-mock);
+#   - a named volume (shared-logs) instead of the EFS access point, chowned for the distroless gateway user;
+#   - Mailpit as the SMTP sink for ops-agent mail.
+name: cloudlike
+
+x-spring-env: &spring-env
+  SERVER_FORWARD_HEADERS_STRATEGY: framework # TLS ends at the proxy; trust X-Forwarded-*
+
+services:
+  # ------------------------------------------------------------------------------------------------ edge (ALB)
+  caddy:
+    image: caddy:2
+    ports:
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./generated/landing:/srv/landing:ro
+      - ./ca:/etc/caddy/ca:ro
+      - caddy-data:/data
+    networks:
+      default:
+        aliases: # in-network callers can use the public names (they resolve to the proxy, as they would via the ALB)
+          - reconcile.attestlab.localhost
+          - eka.attestlab.localhost
+          - gateway.attestlab.localhost
+          - auth.attestlab.localhost
+          - agent.attestlab.localhost
+    depends_on:
+      - echo
+      - keycloak
+      - gateway
+      - reconcile
+      - eka-edge
+      - ops-agent
+
+  # ------------------------------------------------------------------------------------------------ data stores
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: ${PG_MASTER_PASSWORD:?run up.sh}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform -d postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks:
+      default:
+        aliases: [postgres.platform.internal]
+
+  # Same script and psql variables as db_bootstrap.tf (roles, databases, extensions).
+  db-bootstrap:
+    image: pgvector/pgvector:pg17
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      PGHOST: postgres
+      PGUSER: platform
+      PGPASSWORD: ${PG_MASTER_PASSWORD}
+      PGDATABASE: postgres
+      RECONCILE_OWNER_PW: ${DB_RECONCILE_OWNER_PW}
+      RECONCILE_APP_PW: ${DB_RECONCILE_APP_PW}
+      EKA_PW: ${DB_EKA_PW}
+      GATEWAY_PW: ${DB_GATEWAY_PW}
+      KEYCLOAK_PW: ${DB_KEYCLOAK_PW}
+      OPSAGENT_PW: ${DB_OPSAGENT_PW}
+    volumes:
+      - ../../infra/terraform/live/sql/bootstrap.sql:/bootstrap.sql:ro
+    command:
+      - sh
+      - -c
+      - >-
+        psql -X -v ON_ERROR_STOP=1
+        -v reconcile_owner_pw="$$RECONCILE_OWNER_PW" -v reconcile_app_pw="$$RECONCILE_APP_PW"
+        -v eka_pw="$$EKA_PW" -v gateway_pw="$$GATEWAY_PW" -v keycloak_pw="$$KEYCLOAK_PW" -v opsagent_pw="$$OPSAGENT_PW"
+        -f /bootstrap.sql
+
+  redis:
+    image: redis:7-alpine
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "$$REDIS_PASSWORD" --save '' --appendonly no --maxmemory 256mb --maxmemory-policy noeviction
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    networks:
+      default:
+        aliases: [redis.platform.internal]
+
+  # EFS stand-in: the gateway writes its ECS JSON log here, ops-agent mounts it read-only.
+  logs-init:
+    image: busybox:1.37
+    restart: "no"
+    command: ["sh", "-c", "mkdir -p /shared-logs/gateway && chown 65532:65532 /shared-logs/gateway && chmod 755 /shared-logs/gateway"]
+    volumes:
+      - shared-logs:/shared-logs
+
+  # Test-only: echoes the request headers Caddy forwards (smoke check 4b).
+  echo:
+    image: traefik/whoami:latest
+
+  # Test-only: fake OpenAI embeddings endpoint, so reconcile-ai's evidence ingestion needs no paid call.
+  openai-mock:
+    image: python:3.12-alpine
+    command: ["python", "/srv/server.py"]
+    volumes:
+      - ./openai-mock/server.py:/srv/server.py:ro
+    networks:
+      default:
+        aliases: [openai-mock.platform.internal]
+
+  mailpit:
+    image: axllent/mailpit:latest
+    networks:
+      default:
+        aliases: [mailpit.platform.internal]
+
+  # ------------------------------------------------------------------------------------------------ identity
+  keycloak:
+    image: cloudlike/keycloak:local # built by up.sh from keycloak/Dockerfile.cloud + the generated localhost realm
+    depends_on:
+      db-bootstrap: {condition: service_completed_successfully}
+    mem_limit: 1g
+    environment:
+      KC_HOSTNAME: https://auth.attestlab.localhost # fixed public issuer, also for internal calls
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true" # TLS ends at the proxy
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres.platform.internal:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD}
+      KC_DB_PASSWORD: ${DB_KEYCLOAK_PW}
+      KC_SVC_TENANT_A_SECRET: ${KC_SVC_TENANT_A_SECRET}
+      KC_SVC_TENANT_B_SECRET: ${KC_SVC_TENANT_B_SECRET}
+      KC_OPS_AGENT_GATEWAY_SECRET: ${KC_OPS_AGENT_GATEWAY_SECRET}
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+    networks:
+      default:
+        aliases: [keycloak.platform.internal]
+
+  # ------------------------------------------------------------------------------------------------ ai-gateway
+  gateway:
+    image: ${IMG_GATEWAY:-ai-gateway:console-local}
+    depends_on:
+      db-bootstrap: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      logs-init: {condition: service_completed_successfully}
+    mem_limit: 1g
+    environment:
+      <<: *spring-env
+      # No SPRING_PROFILES_ACTIVE: the default routing is the stub providers (no Bedrock, no key, no cost).
+      GATEWAY_DB_URL: jdbc:postgresql://postgres.platform.internal:5432/gateway?sslmode=disable
+      GATEWAY_DB_USER: gateway
+      GATEWAY_JWT_ISSUER: https://auth.attestlab.localhost/realms/platform
+      GATEWAY_JWT_JWK_SET_URI: http://keycloak.platform.internal:8080/realms/platform/protocol/openid-connect/certs
+      GATEWAY_JWT_AUDIENCE: ai-gateway
+      GATEWAY_OUTBOX_RELAY_ENABLED: "false"
+      GATEWAY_TRACE_SAMPLING: "0.1"
+      MANAGEMENT_SERVER_PORT: "9464"
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      GATEWAY_CONSOLE_OIDC_ISSUER: https://auth.attestlab.localhost/realms/platform
+      GATEWAY_CONSOLE_OIDC_CLIENT_ID: gateway-console
+      GATEWAY_BUDGET_DEFAULT_COST_CEILING_USD: "0.20"
+      GATEWAY_RATE_LIMIT_RPS: "20"
+      GATEWAY_RATE_LIMIT_BURST: "40"
+      GATEWAY_CONSOLE_ORIGINS: https://gateway.attestlab.localhost
+      LOGGING_FILE_NAME: /shared-logs/gateway/gateway.log
+      LOGGING_STRUCTURED_FORMAT_FILE: ecs
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAX_FILE_SIZE: 10MB
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY: "1"
+      LOGGING_LOGBACK_ROLLINGPOLICY_TOTAL_SIZE_CAP: 30MB
+      GATEWAY_DB_PASSWORD: ${DB_GATEWAY_PW}
+      GATEWAY_REDIS_BUDGET_URL: redis://:${REDIS_PASSWORD}@redis.platform.internal:6379/0
+      GATEWAY_REDIS_CACHE_URL: redis://:${REDIS_PASSWORD}@redis.platform.internal:6379/1
+      GATEWAY_CACHE_KEY: ${GATEWAY_CACHE_KEY}
+    volumes:
+      - shared-logs:/shared-logs
+    networks:
+      default:
+        aliases: [gateway.platform.internal]
+
+  # ------------------------------------------------------------------------------------------------ EKA
+  eka-migrate:
+    image: ${IMG_EKA_CORE:-eka-core:test}
+    restart: "no"
+    depends_on:
+      db-bootstrap: {condition: service_completed_successfully}
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      EKA_DATABASE_URL: postgresql+psycopg://eka:${DB_EKA_PW}@postgres.platform.internal:5432/eka?sslmode=disable
+
+  eka-core:
+    image: ${IMG_EKA_CORE:-eka-core:test}
+    depends_on:
+      eka-migrate: {condition: service_completed_successfully}
+    mem_limit: 2g
+    environment: &eka-core-env
+      EKA_ENVIRONMENT: prod
+      EKA_LOG_JSON: "true"
+      EKA_AUTH_MODE: gateway # core trusts only tokens minted by the edge
+      EKA_GATEWAY_JWKS_URL: http://eka-edge.platform.internal:8081/actuator/jwks
+      EKA_STORAGE_BACKEND: local # AWS: s3
+      EKA_CHAT_PROVIDER: fake # AWS: bedrock
+      EKA_COMPONENT: api
+      FORWARDED_ALLOW_IPS: 172.31.77.0/24 # the compose network (AWS: the VPC CIDR)
+      EKA_DATABASE_URL: postgresql+psycopg://eka:${DB_EKA_PW}@postgres.platform.internal:5432/eka?sslmode=disable
+    volumes:
+      - eka-files:/data/files
+      - eka-models:/data/models
+    networks:
+      default:
+        aliases: [eka-core.platform.internal]
+
+  eka-worker:
+    image: ${IMG_EKA_CORE:-eka-core:test}
+    depends_on:
+      eka-migrate: {condition: service_completed_successfully}
+    mem_limit: 1g
+    command: ["python", "-m", "eka.worker"]
+    healthcheck: {disable: true}
+    environment:
+      <<: *eka-core-env
+      EKA_COMPONENT: worker
+    volumes:
+      - eka-files:/data/files
+      - eka-models:/data/models
+
+  eka-edge:
+    image: ${IMG_EKA_EDGE:-eka-edge:test}
+    depends_on:
+      - eka-core
+    mem_limit: 1g
+    environment:
+      <<: *spring-env
+      EKA_EDGE_CORE_URL: http://eka-core.platform.internal:8000
+      EKA_EDGE_OIDC_ISSUER: https://auth.attestlab.localhost/realms/platform
+      EKA_EDGE_OIDC_JWK_SET_URI: http://keycloak.platform.internal:8080/realms/platform/protocol/openid-connect/certs
+      EKA_EDGE_OIDC_AUDIENCE: eka-api
+      EKA_EDGE_EPHEMERAL_KEY: "true"
+      EKA_EDGE_UI_CLIENT_ID: eka-ui
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      EKA_EDGE_PSEUDONYM_SECRET: ${EKA_PSEUDONYM_SECRET}
+    networks:
+      default:
+        aliases: [eka-edge.platform.internal]
+
+  # ------------------------------------------------------------------------------------------------ reconcile-ai
+  reconcile:
+    image: ${IMG_RECONCILE:-reconcile-ai:local}
+    depends_on:
+      db-bootstrap: {condition: service_completed_successfully}
+      openai-mock: {condition: service_started}
+    mem_limit: 1g
+    environment:
+      <<: *spring-env
+      SPRING_PROFILES_ACTIVE: mock-llm # gateway route: the only chat path is ai-gateway
+      DB_URL: jdbc:postgresql://postgres.platform.internal:5432/reconcile?sslmode=disable
+      DB_USER: reconcile
+      DB_APP_USER: reconcile_app
+      OIDC_ISSUER_URI: https://auth.attestlab.localhost/realms/platform
+      OIDC_JWK_SET_URI: http://keycloak.platform.internal:8080/realms/platform/protocol/openid-connect/certs
+      OIDC_AUDIENCE: reconcile-api
+      RECONCILE_SECURITY_UI_CLIENT_ID: reconcile-ui
+      MCP_ALLOWED_ORIGINS: https://reconcile.attestlab.localhost
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      SERVER_SHUTDOWN: graceful
+      KAFKA_ENABLED: "false"
+      CACHE_ENABLED: "false"
+      RERO_ENABLED: "false"
+      TRACING_ENABLED: "false"
+      SWAGGER_ENABLED: "false"
+      GATEWAY_ENABLED: "true"
+      GATEWAY_BASE_URL: http://gateway.platform.internal:8080
+      GATEWAY_TOKEN_URI: http://keycloak.platform.internal:8080/realms/platform/protocol/openid-connect/token
+      GATEWAY_TOKEN_SCOPE: aud-ai-gateway
+      KNOWLEDGE_ENABLED: "true"
+      EKA_BASE_URL: http://eka-edge.platform.internal:8080
+      KNOWLEDGE_TOKEN_URI: http://keycloak.platform.internal:8080/realms/platform/protocol/openid-connect/token
+      KNOWLEDGE_FAIL_CLOSED: "false"
+      SPRING_APPLICATION_JSON: >-
+        {"reconcile":{"gateway":{"tenants":{"[tenant-a]":{"client-id":"svc-reconcile-tenant-a","client-secret-env":"KC_SVC_TENANT_A_SECRET"},"[tenant-b]":{"client-id":"svc-reconcile-tenant-b","client-secret-env":"KC_SVC_TENANT_B_SECRET"}}},"knowledge":{"tenants":{"[tenant-a]":{"client-id":"svc-reconcile-tenant-a","client-secret-env":"KC_SVC_TENANT_A_SECRET"},"[tenant-b]":{"client-id":"svc-reconcile-tenant-b","client-secret-env":"KC_SVC_TENANT_B_SECRET"}}}}}
+      AUDIT_ANCHOR_ENABLED: "false"
+      DB_PASSWORD: ${DB_RECONCILE_OWNER_PW}
+      DB_APP_PASSWORD: ${DB_RECONCILE_APP_PW}
+      KC_SVC_TENANT_A_SECRET: ${KC_SVC_TENANT_A_SECRET}
+      KC_SVC_TENANT_B_SECRET: ${KC_SVC_TENANT_B_SECRET}
+      OPENAI_API_KEY: dummy-not-a-real-key # embeddings only; never a real key here
+      SPRING_AI_OPENAI_BASE_URL: http://openai-mock.platform.internal:8080 # local fake: no paid call (not in services.tf)
+      # reconcile-ai discovers the OIDC keys at the public issuer URL (issuer-uri). On AWS that is the ALB with an ACM
+      # certificate; here it is Caddy, whose local root CA is added to the JDK truststore (up.sh builds it).
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError -Djavax.net.ssl.trustStore=/certs/truststore.jks -Djavax.net.ssl.trustStorePassword=changeit
+    volumes:
+      - ./generated/truststore:/certs:ro
+    networks:
+      default:
+        aliases: [reconcile.platform.internal]
+
+  # ------------------------------------------------------------------------------------------------ ops-agent
+  ops-agent:
+    image: cloudlike/ops-agent:local # built by up.sh: the ops-agent image + the ai-gateway RUNBOOK (ops-agent-cloud/Dockerfile)
+    depends_on:
+      db-bootstrap: {condition: service_completed_successfully}
+      logs-init: {condition: service_completed_successfully}
+    mem_limit: 1g
+    environment:
+      <<: *spring-env
+      OPSAGENT_PORT: "8095"
+      OPSAGENT_MODEL_MODE: gateway
+      OPSAGENT_GATEWAY_URL: http://gateway.platform.internal:8080
+      OPSAGENT_GATEWAY_READINESS: http://gateway.platform.internal:9464/actuator/health/readiness
+      OPSAGENT_GATEWAY_TOKEN_URI: http://keycloak.platform.internal:8080/realms/platform/protocol/openid-connect/token
+      OPSAGENT_GATEWAY_CLIENT_ID: ops-agent-gateway
+      OPSAGENT_JWT_ISSUER: https://auth.attestlab.localhost/realms/platform
+      OPSAGENT_JWT_JWK_SET_URI: http://keycloak.platform.internal:8080/realms/platform/protocol/openid-connect/certs
+      OPSAGENT_JWT_AUDIENCE: ops-agent
+      OPSAGENT_PROMETHEUS_URL: http://prometheus.platform.internal:9090
+      OPSAGENT_LOG_DIR: /shared-logs/gateway
+      OPSAGENT_RUNBOOK: /app/runbook/RUNBOOK.md
+      OPSAGENT_LEGACY_WEBHOOK_ENABLED: "true"
+      OPSAGENT_LEGACY_TENANT: tenant-a
+      OPSAGENT_DB_URL: jdbc:postgresql://postgres.platform.internal:5432/opsagent?sslmode=disable
+      OPSAGENT_DB_USER: opsagent
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      OPSAGENT_SMTP_HOST: mailpit.platform.internal
+      OPSAGENT_SMTP_PORT: "1025"
+      OPSAGENT_DB_PASSWORD: ${DB_OPSAGENT_PW}
+      OPSAGENT_GATEWAY_CLIENT_SECRET: ${KC_OPS_AGENT_GATEWAY_SECRET}
+      OPSAGENT_WEBHOOK_TOKEN: ${OPS_WEBHOOK_TOKEN}
+    volumes:
+      - shared-logs:/shared-logs:ro
+    networks:
+      default:
+        aliases: [ops-agent.platform.internal]
+
+  # ------------------------------------------------------------------------------------------------ observability
+  prometheus:
+    image: cloudlike/prometheus:local # built by up.sh from observability/cloud/prometheus + the ai-gateway rules
+    networks:
+      default:
+        aliases: [prometheus.platform.internal]
+
+  alertmanager:
+    image: cloudlike/alertmanager:local
+    environment:
+      OPSAGENT_WEBHOOK_TOKEN: ${OPS_WEBHOOK_TOKEN}
+    networks:
+      default:
+        aliases: [alertmanager.platform.internal]
+
+volumes:
+  pgdata:
+  shared-logs:
+  eka-files:
+  eka-models:
+  caddy-data:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.77.0/24

@@ -5,3 +5,20 @@ evidence/spikes/**/raw/
 *.token
 .spike-tmp/
 .golden/
+
+keycloak/cloud.env
+
+# Terraform (infra/terraform): state, plans, provider caches, owner-only inputs
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+tfplan
+terraform.tfvars
+*.auto.tfvars
+backend.hcl
+crash.log
+
+# Python bytecode
+__pycache__/
+*.pyc
